@@ -1,0 +1,397 @@
+import {
+  CalendarDays,
+  Check,
+  Clock,
+  Save,
+  UserX,
+  Users,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AttendanceList } from '../components/attendance/AttendanceList'
+import { AttendanceToolbar } from '../components/attendance/AttendanceToolbar'
+import { StatTile } from '../components/home/StatTile'
+import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
+import { useStudentsContext } from '../contexts/StudentsContext'
+import { useToast } from '../contexts/ToastContext'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { formatDisplayDate, isFutureDateId, toDateId } from '../lib/dates'
+import { friendlyError } from '../lib/errors'
+import { countUnmarked, filterStudents, uniqueSorted } from '../lib/filters'
+import { summarizeMarks } from '../services/attendance'
+import { Button } from '../ui/Button'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { EmptyState } from '../ui/EmptyState'
+import { Skeleton } from '../ui/Skeleton'
+import type { AttendanceMark, AttendanceStatus } from '../types'
+
+export function AttendancePage() {
+  const { activeStudents, loading: studentsLoading } = useStudentsContext()
+  const { version, getDay, saveDay } = useAttendanceCache()
+  const { toast } = useToast()
+  const isDesktop = useIsDesktop()
+  const [searchParams] = useSearchParams()
+  const todayId = toDateId()
+  const initialDate = (() => {
+    const q = searchParams.get('date')
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !isFutureDateId(q, todayId)) return q
+    return todayId
+  })()
+  const [dateId, setDateId] = useState(initialDate)
+  const [query, setQuery] = useState('')
+  const [standard, setStandard] = useState('all')
+  const [room, setRoom] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | AttendanceStatus | 'U'>('all')
+  const [marks, setMarks] = useState<Record<string, AttendanceMark>>({})
+  const [alreadySaved, setAlreadySaved] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [resetOpen, setResetOpen] = useState(false)
+  const [pendingDate, setPendingDate] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const dirtyRef = useRef(false)
+  const loadedDateRef = useRef<string | null>(null)
+
+  const isFuture = isFutureDateId(dateId, todayId)
+  const canEdit = !isFuture
+  const ids = useMemo(() => activeStudents.map((s) => s.id), [activeStudents])
+  const idsKey = ids.join('|')
+
+  useEffect(() => {
+    dirtyRef.current = dirty
+  }, [dirty])
+
+  useEffect(() => {
+    const q = searchParams.get('date')
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !isFutureDateId(q, todayId)) {
+      setDateId(q)
+    }
+  }, [searchParams, todayId])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      if (studentsLoading) return
+      const dateChanged = loadedDateRef.current !== dateId
+      // Protect unsaved marks when only roster/cache version changes
+      if (!dateChanged && dirtyRef.current) return
+
+      setLoaded(false)
+      setError(null)
+      try {
+        const day = await getDay(dateId)
+        if (cancelled) return
+        loadedDateRef.current = dateId
+        if (day) {
+          setMarks(day.marks ?? {})
+          setAlreadySaved(true)
+          setDirty(false)
+        } else {
+          setMarks({})
+          setAlreadySaved(false)
+          setDirty(false)
+        }
+        setLoaded(true)
+      } catch (err) {
+        if (!cancelled) {
+          setError(friendlyError(err, 'Could not load attendance'))
+          setLoaded(true)
+        }
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [dateId, idsKey, studentsLoading, getDay, version])
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!dirty) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [dirty])
+
+  const standards = useMemo(
+    () => uniqueSorted(activeStudents.map((s) => s.standard)),
+    [activeStudents],
+  )
+  const rooms = useMemo(
+    () => uniqueSorted(activeStudents.map((s) => s.roomNo)),
+    [activeStudents],
+  )
+
+  const filtered = useMemo(() => {
+    let rows = filterStudents(activeStudents, { query, standard, room, active: 'active' })
+    if (statusFilter !== 'all') {
+      rows = rows.filter((s) => {
+        const st = marks[s.id]?.status
+        if (statusFilter === 'U') return !st
+        return st === statusFilter
+      })
+    }
+    return rows
+  }, [activeStudents, query, standard, room, statusFilter, marks])
+
+  const live = useMemo(() => summarizeMarks(marks, ids), [marks, ids])
+  const unmarked = countUnmarked(marks, ids)
+  const markedCount = live.present + live.absent + live.leave
+  const progress = ids.length ? Math.round((markedCount / ids.length) * 100) : 0
+
+  function setStatus(studentId: string, status: AttendanceStatus) {
+    if (!canEdit) return
+    setMarks((prev) => ({
+      ...prev,
+      [studentId]: { status, updatedAt: Date.now() },
+    }))
+    setDirty(true)
+  }
+
+  function requestDateChange(next: string) {
+    if (next === dateId) return
+    if (isFutureDateId(next, todayId)) {
+      toast('Future dates are locked. You can only take attendance for today or past days.', 'info')
+      return
+    }
+    if (dirty) {
+      setPendingDate(next)
+      return
+    }
+    setDateId(next)
+  }
+
+  function markAllPresent() {
+    if (!canEdit) return
+    const now = Date.now()
+    const next = { ...marks }
+    for (const s of filtered) next[s.id] = { status: 'P', updatedAt: now }
+    setMarks(next)
+    setDirty(true)
+    toast('Filtered students marked Present', 'success')
+  }
+
+  async function confirmSave() {
+    if (saving || !canEdit) return
+    setSaving(true)
+    setError(null)
+    const wasUpdate = alreadySaved
+    try {
+      const next = { ...marks }
+      const now = Date.now()
+      for (const id of ids) {
+        if (!next[id]) next[id] = { status: 'P', updatedAt: now }
+      }
+      setMarks(next)
+      await saveDay(dateId, next, ids)
+      setAlreadySaved(true)
+      setDirty(false)
+      setConfirmOpen(false)
+      toast(
+        wasUpdate ? 'Attendance updated successfully' : 'Attendance saved successfully',
+        'success',
+      )
+    } catch (err) {
+      const msg = friendlyError(err, 'Save failed')
+      setError(msg)
+      toast(msg, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function resetMarks() {
+    setMarks({})
+    setDirty(true)
+    setResetOpen(false)
+    toast('Attendance marks cleared', 'info')
+  }
+
+  const dateLabel = formatDisplayDate(new Date(`${dateId}T00:00:00`))
+
+  let statusBanner: { tone: string; title: string; body: string } | null = null
+  if (isFuture) {
+    statusBanner = {
+      tone: 'border-absent/20 bg-absent/5 text-absent',
+      title: 'Future date locked',
+      body: 'Attendance cannot be filled for future days. Use the Date field to pick today or a past day.',
+    }
+  } else if (dirty) {
+    statusBanner = {
+      tone: 'border-brand/30 bg-brand-light text-brand',
+      title: alreadySaved ? 'Unsaved edits' : 'Unsaved marks',
+      body: alreadySaved
+        ? 'Tap Update Attendance to save your changes.'
+        : 'Tap Save Attendance when you finish. Unmarked students save as Present.',
+    }
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-page">
+      <div className="page-inner flex min-h-0 flex-1 flex-col overflow-hidden !pb-2 !pt-3 sm:!pt-4 lg:!pt-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand sm:flex">
+              <CalendarDays className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Attendance</h1>
+              <p className="mt-0.5 text-sm text-ink-muted">{dateLabel}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile label="Present" value={live.present} tone="present" icon={<Check className="h-4 w-4" />} />
+          <StatTile label="Absent" value={live.absent} tone="absent" icon={<UserX className="h-4 w-4" />} />
+          <StatTile label="Leave" value={live.leave} tone="leave" icon={<Clock className="h-4 w-4" />} />
+          <StatTile label="Total" value={ids.length} tone="sky" icon={<Users className="h-4 w-4" />} />
+        </div>
+
+        {statusBanner ? (
+          <div className={`mb-3 rounded-xl border px-3 py-2.5 sm:px-4 ${statusBanner.tone}`}>
+            <p className="text-sm font-semibold">{statusBanner.title}</p>
+            <p className="mt-0.5 text-xs opacity-90 sm:text-sm">{statusBanner.body}</p>
+          </div>
+        ) : null}
+
+        <AttendanceToolbar
+          dateId={dateId}
+          todayId={todayId}
+          query={query}
+          standard={standard}
+          room={room}
+          statusFilter={statusFilter}
+          standards={standards}
+          rooms={rooms}
+          live={live}
+          unmarked={unmarked}
+          progress={progress}
+          canEdit={canEdit}
+          error={error}
+          onDateChange={requestDateChange}
+          onQueryChange={setQuery}
+          onStandardChange={setStandard}
+          onRoomChange={setRoom}
+          onStatusFilterChange={setStatusFilter}
+          onMarkAllPresent={markAllPresent}
+          onReset={() => setResetOpen(true)}
+        />
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {studentsLoading || !loaded ? (
+            <div className="card space-y-2 p-3">
+              <Skeleton className="h-12" />
+              <Skeleton className="h-12" />
+              <Skeleton className="h-12" />
+            </div>
+          ) : activeStudents.length === 0 ? (
+            <div className="card p-4">
+              <EmptyState
+                title="No students yet"
+                message="Add students before taking attendance."
+                action={
+                  <Link to="/students" className="btn-primary">
+                    Go to Students
+                  </Link>
+                }
+              />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="card p-4">
+              <EmptyState title="No matches" message="Try changing search or filters." />
+            </div>
+          ) : (
+            <AttendanceList
+              students={filtered}
+              marks={marks}
+              canEdit={canEdit}
+              isDesktop={isDesktop}
+              onStatusChange={setStatus}
+            />
+          )}
+        </div>
+      </div>
+
+      {activeStudents.length > 0 && canEdit ? (
+        <div className="attendance-save-bar">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-ink-muted">
+              <strong className="text-ink">
+                {markedCount} / {ids.length}
+              </strong>{' '}
+              marked
+              {alreadySaved ? ' · Editing saved day' : ' · Unmarked save as Present'}
+            </p>
+            <Button
+              className="min-w-[180px] flex-1 sm:flex-none"
+              onClick={() => setConfirmOpen(true)}
+              disabled={saving || (!dirty && alreadySaved)}
+            >
+              <Save className="h-4 w-4" />
+              {alreadySaved ? 'Update Attendance' : 'Save Attendance'}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={alreadySaved ? 'Update attendance?' : 'Confirm attendance save'}
+        confirmLabel={alreadySaved ? 'Update now' : 'Save now'}
+        loading={saving}
+        onClose={() => !saving && setConfirmOpen(false)}
+        onConfirm={() => void confirmSave()}
+      >
+        <ul className="space-y-1 text-sm">
+          <li>
+            Present: <strong>{live.present}</strong>
+          </li>
+          <li>
+            Absent: <strong>{live.absent}</strong>
+          </li>
+          <li>
+            Leave: <strong>{live.leave}</strong>
+          </li>
+          <li>
+            Unmarked: <strong>{unmarked}</strong> (will be saved as Present)
+          </li>
+        </ul>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={resetOpen}
+        title="Clear all marks?"
+        confirmLabel="Reset"
+        danger
+        onClose={() => setResetOpen(false)}
+        onConfirm={resetMarks}
+      >
+        <p className="text-sm">
+          Clear all marks for {dateId}? Students will show as unmarked until you select P, A or L
+          again.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={Boolean(pendingDate)}
+        title="Discard unsaved changes?"
+        confirmLabel="Change date"
+        danger
+        onClose={() => setPendingDate(null)}
+        onConfirm={() => {
+          if (pendingDate) setDateId(pendingDate)
+          setPendingDate(null)
+        }}
+      >
+        <p className="text-sm">
+          You have unsaved attendance marks. Changing the date will discard them.
+        </p>
+      </ConfirmDialog>
+    </div>
+  )
+}

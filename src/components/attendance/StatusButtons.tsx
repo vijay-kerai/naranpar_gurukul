@@ -1,0 +1,95 @@
+import { Check, Clock, X } from 'lucide-react'
+import type { AttendanceStatus } from '../../types'
+
+const options: {
+  status: AttendanceStatus
+  label: string
+  short: string
+  Icon: typeof Check
+  idle: string
+  active: string
+  ring: string
+}[] = [
+  {
+    status: 'P',
+    label: 'Present',
+    short: 'P',
+    Icon: Check,
+    idle: 'border-present/30 bg-white text-present/70 hover:bg-present/10 hover:text-present',
+    active: 'border-present bg-present text-white shadow-md',
+    ring: 'ring-present/40',
+  },
+  {
+    status: 'A',
+    label: 'Absent',
+    short: 'A',
+    Icon: X,
+    idle: 'border-absent/30 bg-white text-absent/70 hover:bg-absent/10 hover:text-absent',
+    active: 'border-absent bg-absent text-white shadow-md',
+    ring: 'ring-absent/40',
+  },
+  {
+    status: 'L',
+    label: 'Leave',
+    short: 'L',
+    Icon: Clock,
+    idle: 'border-leave/30 bg-white text-leave/70 hover:bg-leave/10 hover:text-leave',
+    active: 'border-leave bg-leave text-white shadow-md',
+    ring: 'ring-leave/40',
+  },
+]
+
+export function StatusButtons({
+  value,
+  onChange,
+  compact,
+  disabled,
+}: {
+  value?: AttendanceStatus
+  onChange: (status: AttendanceStatus) => void
+  compact?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <div className="flex items-center gap-1.5" role="group" aria-label="Attendance status">
+      {options.map((opt) => {
+        const selected = value === opt.status
+        const Icon = opt.Icon
+        return (
+          <button
+            key={opt.status}
+            type="button"
+            title={selected ? `${opt.label} (selected)` : opt.label}
+            aria-label={selected ? `${opt.label}, selected` : opt.label}
+            aria-pressed={selected}
+            disabled={disabled}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (!disabled) onChange(opt.status)
+            }}
+            className={[
+              'relative inline-flex items-center justify-center gap-1 rounded-lg border-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40',
+              compact ? 'min-h-9 min-w-10 px-1.5' : 'min-h-11 min-w-12 px-2',
+              selected
+                ? `${opt.active} scale-105 ring-2 ring-offset-1 ${opt.ring}`
+                : `${opt.idle} opacity-80`,
+            ].join(' ')}
+          >
+            <Icon className={selected ? 'h-4 w-4 shrink-0' : 'h-3.5 w-3.5 shrink-0'} strokeWidth={selected ? 2.75 : 2} aria-hidden />
+            <span aria-hidden className={compact && !selected ? 'hidden xl:inline' : ''}>
+              {opt.short}
+            </span>
+            {selected ? (
+              <span
+                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-present shadow-sm ring-1 ring-black/10"
+                aria-hidden
+              >
+                <Check className="h-2.5 w-2.5 text-present" strokeWidth={3} />
+              </span>
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
