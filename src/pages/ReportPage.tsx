@@ -131,7 +131,7 @@ export function ReportPage() {
       return
     }
     const lines = [
-      `Gurukul Naranpar — ${formatMonthLabel(year, monthIndex)}`,
+      `SGAN — ${formatMonthLabel(year, monthIndex)}`,
       `Days recorded: ${daysTaken}`,
       `Average: ${avg ?? 0}%`,
       `Present marks: ${totals.present}`,

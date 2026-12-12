@@ -53,7 +53,7 @@ export function InstallPrompt() {
           />
           <div className="min-w-0 flex-1">
             <h2 id="pwa-install-title" className="text-sm font-bold text-ink">
-              Install Gurukul Attendance
+              Install SGAN Attendance
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               {isIos

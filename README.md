@@ -1,4 +1,4 @@
-# Gurukul Attendance (Naranpar)
+# SGAN Attendance
 
 Phone-first hostel attendance PWA. Frontend only. Firebase is used **only** for login + database (free). Host the built `dist/` folder anywhere.
 
@@ -39,7 +39,7 @@ Firebase always shows all 6 — copy all of them. You are not turning on Storage
 
 ### 2. Register a Web app
 1. Project Overview → **Web** (`</>`)
-2. App nickname: `Gurukul Attendance`
+2. App nickname: `SGAN Attendance`
 3. **Do not** check Firebase Hosting
 4. Register app
 5. Copy the `firebaseConfig` values into `.env` (see below)

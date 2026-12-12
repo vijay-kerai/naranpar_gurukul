@@ -25,7 +25,7 @@ export function Sidebar({
         {!collapsed ? (
           <div className="min-w-0">
             <p className="truncate text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
-              Gurukul Naranpar
+              SGAN
             </p>
             <p className="truncate text-sm font-semibold text-ink">Attendance</p>
           </div>
@@ -62,7 +62,7 @@ export function Sidebar({
               {initial}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-ink">Gurukul Naranpar</p>
+              <p className="truncate text-xs font-semibold text-ink">SGAN</p>
               <p className="truncate text-[0.65rem] text-ink-muted" title={email}>
                 {email}
               </p>

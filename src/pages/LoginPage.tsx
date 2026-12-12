@@ -44,9 +44,9 @@ export function LoginPage() {
     <div className="flex h-full overflow-y-auto bg-page">
       <div className="m-auto w-full max-w-md px-4 py-8">
         <div className="mb-8 text-center">
-          <img src="/logo.png" alt="Gurukul Naranpar" className="mx-auto h-20 w-20 object-contain" />
-          <h1 className="mt-4 text-2xl font-bold text-ink">Gurukul Attendance</h1>
-          <p className="mt-1 text-sm text-ink-muted">Naranpar · Staff sign in</p>
+          <img src="/logo.png" alt="SGAN" className="mx-auto h-20 w-20 object-contain" />
+          <h1 className="mt-4 text-2xl font-bold text-ink">SGAN Attendance</h1>
+          <p className="mt-1 text-sm text-ink-muted">SGAN · Staff sign in</p>
         </div>
 
         {!configured ? (

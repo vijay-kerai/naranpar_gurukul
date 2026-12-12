@@ -11,9 +11,9 @@ export default defineConfig({
       includeAssets: ['logo.png', 'favicon.svg', 'icons/*.png'],
       manifest: {
         id: '/',
-        name: 'Gurukul Attendance',
-        short_name: 'Attendance',
-        description: 'Hostel attendance for Gurukul Naranpar',
+        name: 'SGAN Attendance',
+        short_name: 'SGAN',
+        description: 'Hostel attendance for SGAN',
         theme_color: '#D97706',
         background_color: '#FAF8F4',
         display: 'standalone',
