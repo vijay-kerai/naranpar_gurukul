@@ -17,7 +17,7 @@ interface StudentsContextValue {
   activeStudents: Student[]
   loading: boolean
   error: string | null
-  refresh: () => Promise<void>
+  refresh: (opts?: { silent?: boolean }) => Promise<void>
   upsertStudent: (student: Student) => void
   patchStudent: (id: string, patch: Partial<Student>) => void
 }
@@ -30,13 +30,13 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (opts?: { silent?: boolean }) => {
     if (!user) {
       setStudents([])
       setLoading(false)
       return
     }
-    setLoading(true)
+    if (!opts?.silent) setLoading(true)
     setError(null)
     try {
       const rows = await listStudents(true)
@@ -44,7 +44,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       setError(friendlyError(err, 'Failed to load students'))
     } finally {
-      setLoading(false)
+      if (!opts?.silent) setLoading(false)
     }
   }, [user])
 

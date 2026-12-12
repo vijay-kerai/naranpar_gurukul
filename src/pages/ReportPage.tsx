@@ -1,10 +1,11 @@
 import { CheckCircle2, FileSpreadsheet, Percent, UserRoundX, Users, Clock3 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as XLSX from 'xlsx'
 import { MiniBars } from '../components/home/MiniBars'
 import { StatTile } from '../components/home/StatTile'
 import { PageHeader } from '../components/layout/PageHeader'
+import { PullToRefresh } from '../components/mobile/PullToRefresh'
 import { StudentFiltersBar } from '../components/students/StudentFiltersBar'
 import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
 import { useStudentsContext } from '../contexts/StudentsContext'
@@ -28,8 +29,8 @@ import { SkeletonCards } from '../ui/Skeleton'
 import type { AttendanceDay } from '../types'
 
 export function ReportPage() {
-  const { activeStudents, loading: studentsLoading } = useStudentsContext()
-  const { version, getMonth } = useAttendanceCache()
+  const { activeStudents, loading: studentsLoading, refresh: refreshStudents } = useStudentsContext()
+  const { version, getMonth, invalidate } = useAttendanceCache()
   const { toast } = useToast()
   const [monthValue, setMonthValue] = useState(currentYearMonth())
   const [standard, setStandard] = useState('all')
@@ -37,6 +38,7 @@ export function ReportPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [monthDays, setMonthDays] = useState<AttendanceDay[]>([])
+  const loadedMonthRef = useRef<string | null>(null)
 
   const students = useMemo(
     () => filterStudents(activeStudents, { standard, room, active: 'active' }),
@@ -54,7 +56,8 @@ export function ReportPage() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      setLoading(true)
+      const monthChanged = loadedMonthRef.current !== monthValue
+      if (monthChanged || loadedMonthRef.current === null) setLoading(true)
       setError(null)
       try {
         const { year, monthIndex } = parseYearMonth(monthValue)
@@ -62,6 +65,7 @@ export function ReportPage() {
         const days = await getMonth(ids[0]!, ids[ids.length - 1]!)
         if (cancelled) return
         setMonthDays(days)
+        loadedMonthRef.current = monthValue
       } catch (err) {
         if (!cancelled) {
           setMonthDays([])
@@ -91,6 +95,12 @@ export function ReportPage() {
   )
   const avg = useMemo(() => averageStudentPercent(rows), [rows])
   const { year, monthIndex } = parseYearMonth(monthValue)
+
+  async function handlePullRefresh() {
+    invalidate()
+    await refreshStudents({ silent: true })
+  }
+
 
   function exportExcel() {
     if (!rows.length) {
@@ -134,7 +144,8 @@ export function ReportPage() {
   }
 
   return (
-    <div className="page-scroll h-full">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      <PullToRefresh onRefresh={handlePullRefresh}>
       <div className="page-inner">
         <PageHeader
           title="Report"
@@ -280,6 +291,7 @@ export function ReportPage() {
           </>
         )}
       </div>
+      </PullToRefresh>
     </div>
   )
 }

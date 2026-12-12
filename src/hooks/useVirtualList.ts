@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useEffect, type UIEvent } from 'react'
+import { useMemo, useRef, useState, useEffect, type RefObject, type UIEvent } from 'react'
 
 export function useVirtualList<T>(
   items: T[],
@@ -6,8 +6,10 @@ export function useVirtualList<T>(
   overscan = 8,
   /** Change this when the list identity should jump to top (filters), not on every row data tweak. */
   resetKey?: string | number,
+  externalRef?: RefObject<HTMLDivElement | null>,
 ) {
-  const parentRef = useRef<HTMLDivElement>(null)
+  const internalRef = useRef<HTMLDivElement>(null)
+  const parentRef = externalRef ?? internalRef
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(0)
 

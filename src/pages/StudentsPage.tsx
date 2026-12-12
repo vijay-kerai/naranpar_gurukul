@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { PullToRefresh } from '../components/mobile/PullToRefresh'
 import { StudentCards } from '../components/students/StudentCards'
 import { StudentFiltersBar } from '../components/students/StudentFiltersBar'
 import { StudentFormModal } from '../components/students/StudentFormModal'
@@ -199,6 +200,11 @@ export function StudentsPage() {
     }
   }
 
+  async function handlePullRefresh() {
+    await refresh({ silent: true })
+  }
+
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <input
@@ -385,22 +391,24 @@ export function StudentsPage() {
           ) : (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {/* Mobile: one scroll on cards */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lg:hidden">
-                <StudentCards
-                  students={pageRows}
-                  rangeStart={rangeStart}
-                  rowMenuId={rowMenuId}
-                  onRowMenuToggle={(id) => setRowMenuId((cur) => (cur === id ? null : id))}
-                  onView={(s) => {
-                    setViewing(s)
-                    setRowMenuId(null)
-                  }}
-                  onEdit={openEdit}
-                  onToggleActive={(s) => {
-                    setDeactivateTarget(s)
-                    setRowMenuId(null)
-                  }}
-                />
+              <div className="min-h-0 flex-1 overflow-hidden lg:hidden">
+                <PullToRefresh onRefresh={handlePullRefresh}>
+                  <StudentCards
+                    students={pageRows}
+                    rangeStart={rangeStart}
+                    rowMenuId={rowMenuId}
+                    onRowMenuToggle={(id) => setRowMenuId((cur) => (cur === id ? null : id))}
+                    onView={(s) => {
+                      setViewing(s)
+                      setRowMenuId(null)
+                    }}
+                    onEdit={openEdit}
+                    onToggleActive={(s) => {
+                      setDeactivateTarget(s)
+                      setRowMenuId(null)
+                    }}
+                  />
+                </PullToRefresh>
               </div>
               {/* Desktop: table owns the only scroll */}
               <div className="hidden min-h-0 flex-1 flex-col overflow-hidden lg:flex">

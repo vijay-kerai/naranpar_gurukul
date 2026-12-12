@@ -26,8 +26,8 @@ import { Skeleton } from '../ui/Skeleton'
 import type { AttendanceMark, AttendanceStatus } from '../types'
 
 export function AttendancePage() {
-  const { activeStudents, loading: studentsLoading } = useStudentsContext()
-  const { version, getDay, saveDay } = useAttendanceCache()
+  const { activeStudents, loading: studentsLoading, refresh: refreshStudents } = useStudentsContext()
+  const { version, getDay, saveDay, invalidate } = useAttendanceCache()
   const { toast } = useToast()
   const isDesktop = useIsDesktop()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -258,6 +258,16 @@ export function AttendancePage() {
 
   const dateLabel = formatDisplayDate(new Date(`${dateId}T00:00:00`))
 
+  async function handlePullRefresh() {
+    if (dirty) {
+      toast('Save or discard changes before refreshing', 'info')
+      return
+    }
+    invalidate()
+    await refreshStudents({ silent: true })
+  }
+
+
   let statusBanner: { tone: string; title: string; body: string } | null = null
   if (isFuture) {
     statusBanner = {
@@ -369,6 +379,8 @@ export function AttendancePage() {
             canEdit={canEdit}
             isDesktop={isDesktop}
             onStatusChange={setStatus}
+            onRefresh={handlePullRefresh}
+            refreshDisabled={dirty || saving}
           />
         )}
       </div>

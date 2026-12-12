@@ -24,6 +24,8 @@ interface AttendanceCacheContextValue {
     marks: Record<string, AttendanceMark>,
     studentIds: string[],
   ) => Promise<AttendanceSummary>
+  /** Clear cached days/months and bump version so pages refetch. */
+  invalidate: () => void
 }
 
 const AttendanceCacheContext = createContext<AttendanceCacheContextValue | null>(null)
@@ -40,6 +42,14 @@ export function AttendanceCacheProvider({ children }: { children: ReactNode }) {
   const monthInflight = useRef(new Map<string, Promise<AttendanceDay[]>>())
 
   const bump = useCallback(() => setVersion((v) => v + 1), [])
+
+  const invalidate = useCallback(() => {
+    dayCache.current.clear()
+    monthCache.current.clear()
+    dayInflight.current.clear()
+    monthInflight.current.clear()
+    bump()
+  }, [bump])
 
   const getDay = useCallback(async (dateId: string) => {
     if (dayCache.current.has(dateId)) {
@@ -114,8 +124,8 @@ export function AttendanceCacheProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo<AttendanceCacheContextValue>(
-    () => ({ version, getDay, getMonth, saveDay }),
-    [version, getDay, getMonth, saveDay],
+    () => ({ version, getDay, getMonth, saveDay, invalidate }),
+    [version, getDay, getMonth, saveDay, invalidate],
   )
 
   return (

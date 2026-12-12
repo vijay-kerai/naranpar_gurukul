@@ -8,12 +8,14 @@ import {
   Users,
   UsersRound,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MiniBars } from '../components/home/MiniBars'
+import { PullToRefresh } from '../components/mobile/PullToRefresh'
 import { StatTile } from '../components/home/StatTile'
 import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
 import { useStudentsContext } from '../contexts/StudentsContext'
+import { useToast } from '../contexts/ToastContext'
 import { buildMonthTrend } from '../lib/attendanceStats'
 import {
   currentYearMonth,
@@ -30,20 +32,22 @@ import { SkeletonCards } from '../ui/Skeleton'
 import type { AttendanceDay, AttendanceSummary } from '../types'
 
 export function HomePage() {
-  const { activeStudents, loading: studentsLoading } = useStudentsContext()
-  const { version, getDay, getMonth } = useAttendanceCache()
+  const { activeStudents, loading: studentsLoading, refresh: refreshStudents } = useStudentsContext()
+  const { toast } = useToast()
+  const { version, getDay, getMonth, invalidate } = useAttendanceCache()
   const [summary, setSummary] = useState<AttendanceSummary | null>(null)
   const [dayTaken, setDayTaken] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [monthDays, setMonthDays] = useState<AttendanceDay[]>([])
+  const hasLoadedRef = useRef(false)
   const today = toDateId()
   const ids = useMemo(() => activeStudents.map((s) => s.id), [activeStudents])
 
   useEffect(() => {
     let cancelled = false
     async function load() {
-      setLoading(true)
+      if (!hasLoadedRef.current) setLoading(true)
       setError(null)
       try {
         const { year, monthIndex } = parseYearMonth(currentYearMonth())
@@ -60,6 +64,7 @@ export function HomePage() {
             : { present: 0, absent: 0, leave: 0, total: ids.length },
         )
         setMonthDays(days)
+        hasLoadedRef.current = true
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Could not load dashboard'))
       } finally {
@@ -84,8 +89,15 @@ export function HomePage() {
   const { year, monthIndex } = parseYearMonth(currentYearMonth())
   const todayLabel = formatDisplayDate()
 
+  async function handlePullRefresh() {
+    invalidate()
+    await refreshStudents({ silent: true })
+  }
+
+
   return (
-    <div className="page-scroll h-full">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      <PullToRefresh onRefresh={handlePullRefresh}>
       <div className="page-inner">
         <div className="mb-2 flex items-center justify-between gap-2 sm:mb-4 sm:items-start sm:gap-3">
           <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
@@ -311,6 +323,7 @@ export function HomePage() {
           </>
         )}
       </div>
+      </PullToRefresh>
     </div>
   )
 }
