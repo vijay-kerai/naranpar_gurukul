@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { CompactSelect } from '../../ui/CompactSelect'
 import { Select } from '../../ui/Select'
 
 interface StudentFiltersValue {
@@ -34,9 +35,12 @@ export function StudentFiltersBar({
   searchPlaceholder = 'Name, standard, room, village…',
   className = '',
 }: StudentFiltersBarProps) {
-  const fieldCount =
-    (hideSearch ? 0 : 1) + 2 + (showVillage ? 1 : 0) + (showActive ? 1 : 0)
-  const cols =
+  const filterCols = 2 + (showVillage ? 1 : 0) + (showActive ? 1 : 0)
+  const mobileCols =
+    filterCols >= 4 ? 'grid-cols-2' : filterCols === 3 ? 'grid-cols-3' : 'grid-cols-2'
+
+  const fieldCount = (hideSearch ? 0 : 1) + filterCols
+  const desktopCols =
     fieldCount >= 5
       ? 'sm:grid-cols-2 xl:grid-cols-5'
       : fieldCount === 4
@@ -46,64 +50,126 @@ export function StudentFiltersBar({
           : 'sm:grid-cols-2 lg:grid-cols-3'
 
   return (
-    <div className={['grid gap-2', cols, className].filter(Boolean).join(' ')}>
-      {!hideSearch ? (
-        <label className="relative block sm:col-span-2 xl:col-span-1">
-          <span className="label">Search</span>
+    <div className={className}>
+      <div className="flex flex-col gap-1 sm:hidden">
+        {!hideSearch ? (
           <span className="relative block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
             <input
-              className="input pl-9"
+              aria-label="Search"
+              className="input !rounded-lg !py-1.5 !pl-7 !pr-2 !text-xs"
               value={value.query}
               placeholder={searchPlaceholder}
               onChange={(e) => onChange({ query: e.target.value })}
             />
           </span>
-        </label>
-      ) : null}
-      <Select
-        label="Standard"
-        value={value.standard}
-        onChange={(e) => onChange({ standard: e.target.value })}
-        options={[
-          { value: 'all', label: 'All standards' },
-          ...standards.map((s) => ({ value: s, label: s })),
-        ]}
-      />
-      <Select
-        label="Room"
-        value={value.room}
-        onChange={(e) => onChange({ room: e.target.value })}
-        options={[
-          { value: 'all', label: 'All rooms' },
-          ...rooms.map((r) => ({ value: r, label: r })),
-        ]}
-      />
-      {showVillage ? (
+        ) : null}
+        <div className={`grid gap-1 ${mobileCols}`}>
+          <CompactSelect
+            label="Standard"
+            value={value.standard}
+            onChange={(e) => onChange({ standard: e.target.value })}
+            options={[
+              { value: 'all', label: 'Std' },
+              ...standards.map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <CompactSelect
+            label="Room"
+            value={value.room}
+            onChange={(e) => onChange({ room: e.target.value })}
+            options={[
+              { value: 'all', label: 'Room' },
+              ...rooms.map((r) => ({ value: r, label: r })),
+            ]}
+          />
+          {showVillage ? (
+            <CompactSelect
+              label="Village"
+              value={value.village ?? 'all'}
+              onChange={(e) => onChange({ village: e.target.value })}
+              options={[
+                { value: 'all', label: 'Village' },
+                ...villages.map((v) => ({ value: v, label: v })),
+              ]}
+            />
+          ) : null}
+          {showActive ? (
+            <CompactSelect
+              label="Status"
+              value={value.active ?? 'all'}
+              onChange={(e) =>
+                onChange({ active: e.target.value as 'all' | 'active' | 'inactive' })
+              }
+              options={[
+                { value: 'all', label: 'Status' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ]}
+            />
+          ) : null}
+        </div>
+      </div>
+
+      <div className={['hidden gap-2 sm:grid', desktopCols].join(' ')}>
+        {!hideSearch ? (
+          <label className="relative block sm:col-span-2 xl:col-span-1">
+            <span className="label">Search</span>
+            <span className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <input
+                className="input pl-9"
+                value={value.query}
+                placeholder={searchPlaceholder}
+                onChange={(e) => onChange({ query: e.target.value })}
+              />
+            </span>
+          </label>
+        ) : null}
         <Select
-          label="Village"
-          value={value.village ?? 'all'}
-          onChange={(e) => onChange({ village: e.target.value })}
+          label="Standard"
+          value={value.standard}
+          onChange={(e) => onChange({ standard: e.target.value })}
           options={[
-            { value: 'all', label: 'All villages' },
-            ...villages.map((v) => ({ value: v, label: v })),
+            { value: 'all', label: 'All standards' },
+            ...standards.map((s) => ({ value: s, label: s })),
           ]}
         />
-      ) : null}
-      {showActive ? (
         <Select
-          label="Status"
-          value={value.active ?? 'all'}
-          onChange={(e) =>
-            onChange({ active: e.target.value as 'all' | 'active' | 'inactive' })
-          }
+          label="Room"
+          value={value.room}
+          onChange={(e) => onChange({ room: e.target.value })}
           options={[
-            { value: 'all', label: 'All statuses' },
-            { value: 'active', label: 'Active only' },
-            { value: 'inactive', label: 'Inactive only' },
+            { value: 'all', label: 'All rooms' },
+            ...rooms.map((r) => ({ value: r, label: r })),
           ]}
         />
-      ) : null}
+        {showVillage ? (
+          <Select
+            label="Village"
+            value={value.village ?? 'all'}
+            onChange={(e) => onChange({ village: e.target.value })}
+            options={[
+              { value: 'all', label: 'All villages' },
+              ...villages.map((v) => ({ value: v, label: v })),
+            ]}
+          />
+        ) : null}
+        {showActive ? (
+          <Select
+            label="Status"
+            value={value.active ?? 'all'}
+            onChange={(e) =>
+              onChange({ active: e.target.value as 'all' | 'active' | 'inactive' })
+            }
+            options={[
+              { value: 'all', label: 'All statuses' },
+              { value: 'active', label: 'Active only' },
+              { value: 'inactive', label: 'Inactive only' },
+            ]}
+          />
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -20,34 +20,34 @@ export function StudentCards({
   onToggleActive: (student: Student) => void
 }) {
   return (
-    <div className="space-y-2 lg:hidden">
+    <div className="space-y-1">
       {students.map((student, idx) => (
-        <div key={student.id} className="card relative p-3">
-          <div className="flex items-start justify-between gap-2">
+        <div key={student.id} className="card relative px-2.5 py-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               className="min-w-0 flex-1 text-left"
               onClick={() => onView(student)}
             >
-              <p className="truncate font-semibold text-ink">
-                <span className="mr-1.5 text-ink-muted">{rangeStart + idx}.</span>
+              <p className="truncate text-sm font-semibold text-ink">
+                <span className="mr-1 text-ink-muted">{rangeStart + idx}.</span>
                 {student.name}
               </p>
-              <p className="text-xs text-ink-muted">
-                Std {student.standard} · Room {student.roomNo}
-              </p>
-              <p className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
-                <Phone className="h-3 w-3" /> {student.parentPhone}
-              </p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
-                <MapPin className="h-3 w-3" /> {student.village}
+              <p className="truncate text-[0.7rem] text-ink-muted">
+                Std {student.standard} · Rm {student.roomNo}
+                <span className="mx-1 text-line">·</span>
+                <Phone className="mr-0.5 inline h-3 w-3" />
+                {student.parentPhone}
+                <span className="mx-1 text-line">·</span>
+                <MapPin className="mr-0.5 inline h-3 w-3" />
+                {student.village}
               </p>
             </button>
-            <div className="flex shrink-0 flex-col items-end gap-2">
+            <div className="flex shrink-0 items-center gap-1">
               <StudentStatusPill active={student.active} />
               <button
                 type="button"
-                className="btn-ghost btn-sm !min-h-10 !px-2"
+                className="btn-ghost btn-sm !min-h-8 !px-1.5"
                 aria-label="Actions"
                 onClick={(e) => {
                   e.stopPropagation()
@@ -60,7 +60,7 @@ export function StudentCards({
           </div>
           {rowMenuId === student.id ? (
             <div
-              className="absolute right-3 top-14 z-10 w-40 rounded-xl border border-line bg-white p-1 shadow-card"
+              className="absolute right-2 top-10 z-10 w-36 rounded-xl border border-line bg-white p-1 shadow-card"
               onClick={(e) => e.stopPropagation()}
             >
               <button

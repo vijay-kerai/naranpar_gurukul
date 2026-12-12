@@ -37,7 +37,6 @@ import { Button } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
 import { Modal } from '../ui/Modal'
-import { Select } from '../ui/Select'
 import { Skeleton } from '../ui/Skeleton'
 import type { Student, StudentInput } from '../types'
 
@@ -117,6 +116,11 @@ export function StudentsPage() {
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const safePage = Math.min(page, pageCount - 1)
+
+  useEffect(() => {
+    if (page !== safePage) setPage(safePage)
+  }, [page, safePage])
+
   const pageRows = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize)
   const rangeStart = filtered.length === 0 ? 0 : safePage * pageSize + 1
   const rangeEnd = Math.min(filtered.length, (safePage + 1) * pageSize)
@@ -209,30 +213,34 @@ export function StudentsPage() {
         }}
       />
 
-      <div className="page-scroll">
-        <div className="page-inner">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Students</h1>
-              <p className="mt-0.5 text-sm text-ink-muted">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {/* Fixed chrome — no page scroll for header/filters */}
+        <div className="shrink-0 px-2.5 pt-1.5 sm:px-5 sm:pt-3 lg:px-6 lg:pt-5">
+          <div className="mb-1.5 flex items-center justify-between gap-2 sm:mb-3 sm:items-start sm:gap-3">
+            <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
+              <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">Students</h1>
+              <p className="hidden text-sm text-ink-muted sm:mt-0.5 sm:block">
                 Manage all students, add new students or import from Excel.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={openAdd}>
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <Button size="sm" onClick={openAdd}>
                 <Plus className="h-4 w-4" />
-                Add Student
+                <span className="sm:hidden">Add</span>
+                <span className="hidden sm:inline">Add Student</span>
               </Button>
               <div className="relative lg:hidden">
                 <Button
                   variant="secondary"
+                  size="sm"
+                  aria-label="More actions"
+                  aria-expanded={menuOpen}
                   onClick={(e) => {
                     e.stopPropagation()
                     setMenuOpen((v) => !v)
                   }}
                 >
                   <MoreVertical className="h-4 w-4" />
-                  More
                 </Button>
                 {menuOpen ? (
                   <div
@@ -292,9 +300,24 @@ export function StudentsPage() {
             </div>
           </div>
 
-          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* Mobile: one-line counts; desktop: tiles */}
+          <div className="mb-1.5 flex items-center gap-1.5 text-[0.65rem] font-bold tabular-nums sm:hidden">
+            <span className="rounded-full bg-[#E0F2FE] px-1.5 py-0.5 text-[#0369A1]">
+              {students.length} tot
+            </span>
+            <span className="rounded-full bg-present/10 px-1.5 py-0.5 text-present">
+              {activeStudents.length} act
+            </span>
+            <span className="rounded-full bg-absent/10 px-1.5 py-0.5 text-absent">
+              {inactiveCount} inact
+            </span>
+            <span className="rounded-full bg-brand-light px-1.5 py-0.5 text-brand">
+              +{todayAdded} today
+            </span>
+          </div>
+          <div className="mb-3 hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
             <StatTile
-              label="Total Students"
+              label="Total"
               value={students.length}
               icon={<Users className="h-4 w-4" />}
               tone="sky"
@@ -312,14 +335,14 @@ export function StudentsPage() {
               tone="absent"
             />
             <StatTile
-              label="Today Added"
+              label="Today"
               value={todayAdded}
               icon={<UserPlus className="h-4 w-4" />}
               tone="brand"
             />
           </div>
 
-          <div className="card mb-4 p-3 sm:p-4">
+          <div className="rounded-xl border border-line bg-white p-1.5 shadow-card sm:rounded-2xl sm:p-4">
             <StudentFiltersBar
               value={{ query, standard, room, village, active: activeFilter }}
               onChange={(next) => {
@@ -337,78 +360,99 @@ export function StudentsPage() {
               searchPlaceholder="Search by name, phone, village…"
             />
           </div>
+        </div>
 
+        {/* List scrolls in remaining space */}
+        <div className="mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden px-2.5 sm:mt-3 sm:px-5 lg:px-6">
           {loading ? (
             <div className="space-y-2">
-              <Skeleton className="h-14" />
-              <Skeleton className="h-14" />
-              <Skeleton className="h-14" />
+              <Skeleton className="h-12" />
+              <Skeleton className="h-12" />
+              <Skeleton className="h-12" />
             </div>
-          ) : filtered.length === 0 ? (
+          ) : students.length === 0 ? (
             <div className="card p-4">
               <EmptyState
-                title="No students found"
+                title="No students yet"
                 message="Add a student or import from Excel."
                 action={<Button onClick={openAdd}>Add Student</Button>}
               />
             </div>
+          ) : filtered.length === 0 ? (
+            <div className="card p-4">
+              <EmptyState title="No matches" message="Try changing search or filters." />
+            </div>
           ) : (
-            <>
-              <StudentCards
-                students={pageRows}
-                rangeStart={rangeStart}
-                rowMenuId={rowMenuId}
-                onRowMenuToggle={(id) => setRowMenuId((cur) => (cur === id ? null : id))}
-                onView={(s) => {
-                  setViewing(s)
-                  setRowMenuId(null)
-                }}
-                onEdit={openEdit}
-                onToggleActive={(s) => {
-                  setDeactivateTarget(s)
-                  setRowMenuId(null)
-                }}
-              />
-              <StudentTable
-                students={pageRows}
-                rangeStart={rangeStart}
-                onView={setViewing}
-                onEdit={openEdit}
-                onToggleActive={setDeactivateTarget}
-              />
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              {/* Mobile: one scroll on cards */}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lg:hidden">
+                <StudentCards
+                  students={pageRows}
+                  rangeStart={rangeStart}
+                  rowMenuId={rowMenuId}
+                  onRowMenuToggle={(id) => setRowMenuId((cur) => (cur === id ? null : id))}
+                  onView={(s) => {
+                    setViewing(s)
+                    setRowMenuId(null)
+                  }}
+                  onEdit={openEdit}
+                  onToggleActive={(s) => {
+                    setDeactivateTarget(s)
+                    setRowMenuId(null)
+                  }}
+                />
+              </div>
+              {/* Desktop: table owns the only scroll */}
+              <div className="hidden min-h-0 flex-1 flex-col overflow-hidden lg:flex">
+                <StudentTable
+                  students={pageRows}
+                  rangeStart={rangeStart}
+                  onView={setViewing}
+                  onEdit={openEdit}
+                  onToggleActive={setDeactivateTarget}
+                />
+              </div>
 
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-ink-muted">
-                  Showing{' '}
+              <div className="mt-1.5 flex shrink-0 items-center justify-between gap-2 border-t border-line bg-page py-1.5 sm:mt-3 sm:py-2">
+                <p className="truncate text-[0.7rem] text-ink-muted sm:text-sm">
                   <strong className="text-ink">
                     {rangeStart}–{rangeEnd}
-                  </strong>{' '}
-                  of <strong className="text-ink">{filtered.length}</strong> students
+                  </strong>
+                  <span className="sm:hidden"> / {filtered.length}</span>
+                  <span className="hidden sm:inline">
+                    {' '}
+                    of <strong className="text-ink">{filtered.length}</strong> students
+                  </span>
                 </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    className="!w-auto min-w-[120px]"
+                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                  <select
+                    aria-label="Rows per page"
+                    className="input !w-auto !min-w-0 !rounded-lg !px-1.5 !py-1 !text-[0.7rem] sm:!px-2 sm:!py-1.5 sm:!text-sm"
                     value={String(pageSize)}
                     onChange={(e) => setPageSize(Number(e.target.value))}
-                    options={PAGE_SIZES.map((n) => ({
-                      value: String(n),
-                      label: `${n} per page`,
-                    }))}
-                  />
+                  >
+                    {PAGE_SIZES.map((n) => (
+                      <option key={n} value={n}>
+                        {n}/pg
+                      </option>
+                    ))}
+                  </select>
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="!px-2"
                     disabled={safePage === 0}
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                   >
-                    Previous
+                    Prev
                   </Button>
-                  <span className="min-w-[4.5rem] text-center text-xs font-semibold text-ink-muted">
-                    {safePage + 1} / {pageCount}
+                  <span className="min-w-[3rem] text-center text-[0.7rem] font-semibold text-ink-muted sm:min-w-[4.5rem] sm:text-xs">
+                    {safePage + 1}/{pageCount}
                   </span>
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="!px-2"
                     disabled={safePage >= pageCount - 1}
                     onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
                   >
@@ -416,7 +460,7 @@ export function StudentsPage() {
                   </Button>
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>

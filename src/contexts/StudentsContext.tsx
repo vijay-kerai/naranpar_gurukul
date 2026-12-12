@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { friendlyError } from '../lib/errors'
 import { listStudents } from '../services/students'
 import type { Student } from '../types'
 import { useAuth } from './AuthContext'
@@ -41,7 +42,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
       const rows = await listStudents(true)
       setStudents(rows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load students')
+      setError(friendlyError(err, 'Failed to load students'))
     } finally {
       setLoading(false)
     }

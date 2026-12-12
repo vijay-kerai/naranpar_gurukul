@@ -35,17 +35,19 @@ export function AttendanceRow({
   }
 
   return (
-    <div className="flex h-full items-center gap-3 border-b border-line bg-white px-3">
-      <span className="w-6 shrink-0 text-center text-xs tabular-nums text-ink-muted">
+    <div className="flex h-full items-center gap-2 border-b border-line bg-white px-2.5">
+      <span className="w-5 shrink-0 text-center text-[0.7rem] tabular-nums text-ink-muted">
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">{student.name}</p>
-        <p className="truncate text-xs text-ink-muted">
-          Std {student.standard} · Room {student.roomNo} · {student.village}
+        <p className="truncate text-[0.8125rem] font-semibold leading-tight text-ink">
+          {student.name}
+        </p>
+        <p className="truncate text-[0.68rem] leading-tight text-ink-muted">
+          {student.standard} · R{student.roomNo}
         </p>
       </div>
-      <StatusButtons value={status} onChange={onChange} disabled={!canEdit} />
+      <StatusButtons value={status} onChange={onChange} compact disabled={!canEdit} />
     </div>
   )
 }

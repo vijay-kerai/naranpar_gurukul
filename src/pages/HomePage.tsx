@@ -85,28 +85,41 @@ export function HomePage() {
   const todayLabel = formatDisplayDate()
 
   return (
-    <div className="page-scroll">
+    <div className="page-scroll h-full">
       <div className="page-inner">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Home</h1>
-            <p className="mt-0.5 text-sm text-ink-muted">{todayLabel}</p>
+        <div className="mb-2 flex items-center justify-between gap-2 sm:mb-4 sm:items-start sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
+            <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">Home</h1>
+            <p className="truncate text-xs text-ink-muted sm:mt-0.5 sm:text-sm">{todayLabel}</p>
           </div>
-          <Link to="/attendance" className="btn-primary w-full sm:w-auto">
-            {dayTaken ? 'Review Today’s Attendance' : 'Take Today’s Attendance'}
-            <ArrowRight className="h-4 w-4" />
+          <Link to="/attendance" className="btn-primary shrink-0 !px-2.5 !py-1.5 !text-xs sm:!px-4 sm:!py-2.5 sm:!text-sm">
+            <span className="sm:hidden">{dayTaken ? 'Review' : 'Take'}</span>
+            <span className="hidden sm:inline">
+              {dayTaken ? 'Review Today’s Attendance' : 'Take Today’s Attendance'}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Link>
         </div>
 
-        {error ? <p className="mb-3 text-sm font-medium text-absent">{error}</p> : null}
-
         {loading || studentsLoading ? (
           <SkeletonCards count={4} />
+        ) : error ? (
+          <EmptyState title="Could not load dashboard" message={error} />
+        ) : activeStudents.length === 0 ? (
+          <EmptyState
+            title="No students yet"
+            message="Add students to start taking attendance."
+            action={
+              <Link to="/students" className="btn-primary">
+                Go to Students
+              </Link>
+            }
+          />
         ) : (
           <>
             <div
               className={[
-                'mb-4 overflow-hidden rounded-2xl border p-4 shadow-card sm:p-5',
+                'mb-2 overflow-hidden rounded-xl border p-3 shadow-card sm:mb-4 sm:rounded-2xl sm:p-5',
                 dayTaken
                   ? 'border-present/25 bg-present/5'
                   : 'border-brand/25 bg-brand-light/70',
@@ -150,7 +163,7 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="mb-2 grid grid-cols-3 gap-1.5 sm:mb-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-5">
               <StatTile
                 label="Active Students"
                 value={activeStudents.length}
@@ -183,7 +196,7 @@ export function HomePage() {
               />
             </div>
 
-            <div className="mb-4 grid gap-4 lg:grid-cols-2">
+            <div className="mb-2 grid gap-2 sm:mb-4 sm:gap-4 lg:grid-cols-2">
               <div className="card p-4 sm:p-5">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div>

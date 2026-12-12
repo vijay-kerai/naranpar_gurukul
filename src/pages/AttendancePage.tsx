@@ -6,8 +6,8 @@ import {
   UserX,
   Users,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useBlocker, useSearchParams } from 'react-router-dom'
 import { AttendanceList } from '../components/attendance/AttendanceList'
 import { AttendanceToolbar } from '../components/attendance/AttendanceToolbar'
 import { StatTile } from '../components/home/StatTile'
@@ -30,7 +30,7 @@ export function AttendancePage() {
   const { version, getDay, saveDay } = useAttendanceCache()
   const { toast } = useToast()
   const isDesktop = useIsDesktop()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const todayId = toDateId()
   const initialDate = (() => {
     const q = searchParams.get('date')
@@ -45,6 +45,7 @@ export function AttendancePage() {
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({})
   const [alreadySaved, setAlreadySaved] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -55,7 +56,8 @@ export function AttendancePage() {
   const loadedDateRef = useRef<string | null>(null)
 
   const isFuture = isFutureDateId(dateId, todayId)
-  const canEdit = !isFuture
+  const canEdit = !isFuture && !loadFailed
+  const canSave = canEdit && loaded && loadedDateRef.current === dateId
   const ids = useMemo(() => activeStudents.map((s) => s.id), [activeStudents])
   const idsKey = ids.join('|')
 
@@ -63,12 +65,41 @@ export function AttendancePage() {
     dirtyRef.current = dirty
   }, [dirty])
 
+  const syncDateToUrl = useCallback(
+    (next: string) => {
+      setSearchParams(
+        (prev) => {
+          const p = new URLSearchParams(prev)
+          if (next === todayId) p.delete('date')
+          else p.set('date', next)
+          return p
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams, todayId],
+  )
+
+  const commitDate = useCallback(
+    (next: string) => {
+      setDateId(next)
+      syncDateToUrl(next)
+    },
+    [syncDateToUrl],
+  )
+
+  // URL → date (Home recent links), with dirty protection
   useEffect(() => {
     const q = searchParams.get('date')
-    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !isFutureDateId(q, todayId)) {
-      setDateId(q)
+    const fromUrl =
+      q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !isFutureDateId(q, todayId) ? q : todayId
+    if (fromUrl === dateId) return
+    if (dirtyRef.current) {
+      setPendingDate(fromUrl)
+      return
     }
-  }, [searchParams, todayId])
+    setDateId(fromUrl)
+  }, [searchParams, todayId, dateId])
 
   useEffect(() => {
     let cancelled = false
@@ -79,6 +110,7 @@ export function AttendancePage() {
       if (!dateChanged && dirtyRef.current) return
 
       setLoaded(false)
+      setLoadFailed(false)
       setError(null)
       try {
         const day = await getDay(dateId)
@@ -96,6 +128,12 @@ export function AttendancePage() {
         setLoaded(true)
       } catch (err) {
         if (!cancelled) {
+          // Never keep previous day's marks under a new dateId
+          loadedDateRef.current = dateId
+          setMarks({})
+          setAlreadySaved(false)
+          setDirty(false)
+          setLoadFailed(true)
           setError(friendlyError(err, 'Could not load attendance'))
           setLoaded(true)
         }
@@ -117,6 +155,11 @@ export function AttendancePage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [dirty])
 
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && currentLocation.pathname !== nextLocation.pathname,
+  )
+
   const standards = useMemo(
     () => uniqueSorted(activeStudents.map((s) => s.standard)),
     [activeStudents],
@@ -126,17 +169,19 @@ export function AttendancePage() {
     [activeStudents],
   )
 
+  const baseFiltered = useMemo(
+    () => filterStudents(activeStudents, { query, standard, room, active: 'active' }),
+    [activeStudents, query, standard, room],
+  )
+
   const filtered = useMemo(() => {
-    let rows = filterStudents(activeStudents, { query, standard, room, active: 'active' })
-    if (statusFilter !== 'all') {
-      rows = rows.filter((s) => {
-        const st = marks[s.id]?.status
-        if (statusFilter === 'U') return !st
-        return st === statusFilter
-      })
-    }
-    return rows
-  }, [activeStudents, query, standard, room, statusFilter, marks])
+    if (statusFilter === 'all') return baseFiltered
+    return baseFiltered.filter((s) => {
+      const st = marks[s.id]?.status
+      if (statusFilter === 'U') return !st
+      return st === statusFilter
+    })
+  }, [baseFiltered, statusFilter, marks])
 
   const live = useMemo(() => summarizeMarks(marks, ids), [marks, ids])
   const unmarked = countUnmarked(marks, ids)
@@ -162,7 +207,7 @@ export function AttendancePage() {
       setPendingDate(next)
       return
     }
-    setDateId(next)
+    commitDate(next)
   }
 
   function markAllPresent() {
@@ -176,7 +221,7 @@ export function AttendancePage() {
   }
 
   async function confirmSave() {
-    if (saving || !canEdit) return
+    if (saving || !canSave) return
     setSaving(true)
     setError(null)
     const wasUpdate = alreadySaved
@@ -186,8 +231,8 @@ export function AttendancePage() {
       for (const id of ids) {
         if (!next[id]) next[id] = { status: 'P', updatedAt: now }
       }
-      setMarks(next)
       await saveDay(dateId, next, ids)
+      setMarks(next)
       setAlreadySaved(true)
       setDirty(false)
       setConfirmOpen(false)
@@ -231,21 +276,20 @@ export function AttendancePage() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-page">
-      <div className="page-inner flex min-h-0 flex-1 flex-col overflow-hidden !pb-2 !pt-3 sm:!pt-4 lg:!pt-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand sm:flex">
-              <CalendarDays className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Attendance</h1>
-              <p className="mt-0.5 text-sm text-ink-muted">{dateLabel}</p>
-            </div>
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-page">
+      <div className="shrink-0 px-2.5 pt-1.5 sm:px-5 sm:pt-3 lg:px-6 lg:pt-5">
+        {/* Mobile: one-line title; desktop: icon + stacked heading */}
+        <div className="mb-1.5 flex items-center gap-2 sm:mb-3 sm:items-start sm:gap-3">
+          <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand sm:flex">
+            <CalendarDays className="h-5 w-5" />
+          </div>
+          <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
+            <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">Attendance</h1>
+            <p className="truncate text-xs text-ink-muted sm:mt-0.5 sm:text-sm">{dateLabel}</p>
           </div>
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mb-3 hidden grid-cols-4 gap-3 sm:mb-3 sm:grid">
           <StatTile label="Present" value={live.present} tone="present" icon={<Check className="h-4 w-4" />} />
           <StatTile label="Absent" value={live.absent} tone="absent" icon={<UserX className="h-4 w-4" />} />
           <StatTile label="Leave" value={live.leave} tone="leave" icon={<Clock className="h-4 w-4" />} />
@@ -253,9 +297,14 @@ export function AttendancePage() {
         </div>
 
         {statusBanner ? (
-          <div className={`mb-3 rounded-xl border px-3 py-2.5 sm:px-4 ${statusBanner.tone}`}>
-            <p className="text-sm font-semibold">{statusBanner.title}</p>
-            <p className="mt-0.5 text-xs opacity-90 sm:text-sm">{statusBanner.body}</p>
+          <div
+            className={`mb-1.5 truncate rounded-lg border px-2 py-1 text-xs font-semibold sm:mb-2 sm:rounded-xl sm:px-4 sm:py-2 sm:text-sm ${statusBanner.tone}`}
+          >
+            <span className="sm:hidden">{statusBanner.title}</span>
+            <span className="hidden sm:inline">
+              {statusBanner.title}
+              <span className="mt-0.5 block font-normal opacity-90">{statusBanner.body}</span>
+            </span>
           </div>
         ) : null}
 
@@ -281,40 +330,47 @@ export function AttendancePage() {
           onMarkAllPresent={markAllPresent}
           onReset={() => setResetOpen(true)}
         />
+      </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {studentsLoading || !loaded ? (
-            <div className="card space-y-2 p-3">
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
-            </div>
-          ) : activeStudents.length === 0 ? (
-            <div className="card p-4">
-              <EmptyState
-                title="No students yet"
-                message="Add students before taking attendance."
-                action={
-                  <Link to="/students" className="btn-primary">
-                    Go to Students
-                  </Link>
-                }
-              />
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="card p-4">
-              <EmptyState title="No matches" message="Try changing search or filters." />
-            </div>
-          ) : (
-            <AttendanceList
-              students={filtered}
-              marks={marks}
-              canEdit={canEdit}
-              isDesktop={isDesktop}
-              onStatusChange={setStatus}
+      <div className="mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden px-2.5 pb-1.5 sm:mt-3 sm:px-5 lg:px-6">
+        {studentsLoading || !loaded ? (
+          <div className="card space-y-2 p-3">
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+          </div>
+        ) : loadFailed ? (
+          <div className="card p-4">
+            <EmptyState
+              title="Could not load attendance"
+              message={error ?? 'Check your connection and try again.'}
             />
-          )}
-        </div>
+          </div>
+        ) : activeStudents.length === 0 ? (
+          <div className="card p-4">
+            <EmptyState
+              title="No students yet"
+              message="Add students before taking attendance."
+              action={
+                <Link to="/students" className="btn-primary">
+                  Go to Students
+                </Link>
+              }
+            />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="card p-4">
+            <EmptyState title="No matches" message="Try changing search or filters." />
+          </div>
+        ) : (
+          <AttendanceList
+            students={filtered}
+            marks={marks}
+            canEdit={canEdit}
+            isDesktop={isDesktop}
+            onStatusChange={setStatus}
+          />
+        )}
       </div>
 
       {activeStudents.length > 0 && canEdit ? (
@@ -330,7 +386,7 @@ export function AttendancePage() {
             <Button
               className="min-w-[180px] flex-1 sm:flex-none"
               onClick={() => setConfirmOpen(true)}
-              disabled={saving || (!dirty && alreadySaved)}
+              disabled={saving || !canSave || (!dirty && alreadySaved)}
             >
               <Save className="h-4 w-4" />
               {alreadySaved ? 'Update Attendance' : 'Save Attendance'}
@@ -382,14 +438,34 @@ export function AttendancePage() {
         title="Discard unsaved changes?"
         confirmLabel="Change date"
         danger
-        onClose={() => setPendingDate(null)}
+        onClose={() => {
+          setPendingDate(null)
+          syncDateToUrl(dateId)
+        }}
         onConfirm={() => {
-          if (pendingDate) setDateId(pendingDate)
+          if (pendingDate) commitDate(pendingDate)
           setPendingDate(null)
         }}
       >
         <p className="text-sm">
           You have unsaved attendance marks. Changing the date will discard them.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title="Leave without saving?"
+        confirmLabel="Leave"
+        danger
+        onClose={() => {
+          if (blocker.state === 'blocked') blocker.reset()
+        }}
+        onConfirm={() => {
+          if (blocker.state === 'blocked') blocker.proceed()
+        }}
+      >
+        <p className="text-sm">
+          You have unsaved attendance marks. Leave this page and discard them?
         </p>
       </ConfirmDialog>
     </div>

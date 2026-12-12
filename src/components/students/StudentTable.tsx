@@ -17,8 +17,8 @@ export function StudentTable({
   onToggleActive: (student: Student) => void
 }) {
   return (
-    <div className="hidden overflow-hidden rounded-2xl border border-line bg-white shadow-card lg:block">
-      <div className="max-h-[calc(100dvh-360px)] overflow-auto">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-brand-light/60 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
             <tr>

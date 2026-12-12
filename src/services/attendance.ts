@@ -59,17 +59,14 @@ export async function saveAttendanceDay(
   if (!uid) throw new Error('Not signed in')
   const summary = summarizeMarks(marks, studentIds)
   const takenAt = Date.now()
-  await setDoc(
-    doc(db, 'attendance', dateId),
-    {
-      date: dateId,
-      takenBy: uid,
-      takenAt,
-      summary,
-      marks,
-    },
-    { merge: true },
-  )
+  // Full write so removed student mark keys are not left behind (merge merges map keys).
+  await setDoc(doc(db, 'attendance', dateId), {
+    date: dateId,
+    takenBy: uid,
+    takenAt,
+    summary,
+    marks,
+  })
   return summary
 }
 

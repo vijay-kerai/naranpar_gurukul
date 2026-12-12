@@ -13,7 +13,6 @@ import {
   averageStudentPercent,
   buildMonthTrend,
   buildStudentReports,
-  type StudentReportRow,
 } from '../lib/attendanceStats'
 import {
   currentYearMonth,
@@ -26,6 +25,7 @@ import { filterStudents, uniqueSorted } from '../lib/filters'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { SkeletonCards } from '../ui/Skeleton'
+import type { AttendanceDay } from '../types'
 
 export function ReportPage() {
   const { activeStudents, loading: studentsLoading } = useStudentsContext()
@@ -36,10 +36,7 @@ export function ReportPage() {
   const [room, setRoom] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [rows, setRows] = useState<StudentReportRow[]>([])
-  const [daysTaken, setDaysTaken] = useState(0)
-  const [dailyTrend, setDailyTrend] = useState<{ label: string; pct: number }[]>([])
-  const [totals, setTotals] = useState({ present: 0, absent: 0, leave: 0 })
+  const [monthDays, setMonthDays] = useState<AttendanceDay[]>([])
 
   const students = useMemo(
     () => filterStudents(activeStudents, { standard, room, active: 'active' }),
@@ -53,7 +50,6 @@ export function ReportPage() {
     () => uniqueSorted(activeStudents.map((s) => s.roomNo)),
     [activeStudents],
   )
-  const studentIdsKey = useMemo(() => students.map((s) => s.id).join('|'), [students])
 
   useEffect(() => {
     let cancelled = false
@@ -65,15 +61,12 @@ export function ReportPage() {
         const ids = monthDateIds(year, monthIndex)
         const days = await getMonth(ids[0]!, ids[ids.length - 1]!)
         if (cancelled) return
-        setDaysTaken(days.length)
-
-        const studentIds = students.map((s) => s.id)
-        const trendStats = buildMonthTrend(days, studentIds, 0, 31)
-        setDailyTrend(trendStats.trend)
-        setTotals(trendStats.totals)
-        setRows(buildStudentReports(days, students))
+        setMonthDays(days)
       } catch (err) {
-        if (!cancelled) setError(friendlyError(err, 'Could not load report'))
+        if (!cancelled) {
+          setMonthDays([])
+          setError(friendlyError(err, 'Could not load report'))
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -82,8 +75,20 @@ export function ReportPage() {
     return () => {
       cancelled = true
     }
-  }, [monthValue, studentIdsKey, students, studentsLoading, getMonth, version])
+  }, [monthValue, studentsLoading, getMonth, version])
 
+  const daysTaken = monthDays.length
+  const filteredIds = useMemo(() => students.map((s) => s.id), [students])
+  const trendStats = useMemo(
+    () => buildMonthTrend(monthDays, filteredIds, 0, 31),
+    [monthDays, filteredIds],
+  )
+  const dailyTrend = trendStats.trend
+  const totals = trendStats.totals
+  const rows = useMemo(
+    () => buildStudentReports(monthDays, students),
+    [monthDays, students],
+  )
   const avg = useMemo(() => averageStudentPercent(rows), [rows])
   const { year, monthIndex } = parseYearMonth(monthValue)
 
@@ -129,7 +134,7 @@ export function ReportPage() {
   }
 
   return (
-    <div className="page-scroll">
+    <div className="page-scroll h-full">
       <div className="page-inner">
         <PageHeader
           title="Report"
@@ -146,32 +151,35 @@ export function ReportPage() {
           }
         />
 
-        <div className="card mb-4 space-y-2 p-3 sm:p-4">
-          <label className="block sm:max-w-xs">
-            <span className="label">Month</span>
-            <input
-              type="month"
-              className="input"
-              value={monthValue}
-              onChange={(e) => setMonthValue(e.target.value)}
+        <div className="mb-2 rounded-xl border border-line bg-white p-1.5 shadow-card sm:mb-4 sm:rounded-2xl sm:p-4">
+          <div className="flex flex-col gap-1 sm:gap-2">
+            <label className="block sm:max-w-xs">
+              <span className="label hidden sm:block">Month</span>
+              <input
+                type="month"
+                aria-label="Month"
+                className="input !rounded-lg !py-1.5 !text-xs sm:!rounded-xl sm:!py-2.5 sm:!text-sm"
+                value={monthValue}
+                onChange={(e) => setMonthValue(e.target.value)}
+              />
+            </label>
+            <StudentFiltersBar
+              value={{ query: '', standard, room }}
+              onChange={(next) => {
+                if (next.standard !== undefined) setStandard(next.standard)
+                if (next.room !== undefined) setRoom(next.room)
+              }}
+              standards={standards}
+              rooms={rooms}
+              hideSearch
             />
-          </label>
-          <StudentFiltersBar
-            value={{ query: '', standard, room }}
-            onChange={(next) => {
-              if (next.standard !== undefined) setStandard(next.standard)
-              if (next.room !== undefined) setRoom(next.room)
-            }}
-            standards={standards}
-            rooms={rooms}
-            hideSearch
-          />
+          </div>
         </div>
-
-        {error ? <p className="mb-3 text-sm text-absent">{error}</p> : null}
 
         {loading || studentsLoading ? (
           <SkeletonCards count={4} />
+        ) : error ? (
+          <EmptyState title="Could not load report" message={error} />
         ) : !daysTaken ? (
           <EmptyState
             title="No attendance this month"
@@ -184,7 +192,7 @@ export function ReportPage() {
           />
         ) : (
           <>
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="mb-2 grid grid-cols-3 gap-1.5 sm:mb-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-5">
               <StatTile label="Students" value={students.length} tone="brand" icon={<Users className="h-4 w-4" />} />
               <StatTile
                 label="Average %"
@@ -197,7 +205,7 @@ export function ReportPage() {
               <StatTile label="Leave" value={totals.leave} tone="leave" icon={<Clock3 className="h-4 w-4" />} />
             </div>
 
-            <div className="card mb-4 p-4 sm:p-5">
+            <div className="card mb-2 p-3 sm:mb-4 sm:p-5">
               <h2 className="mb-3 text-sm font-semibold text-ink">Daily attendance trend</h2>
               {dailyTrend.length ? (
                 <MiniBars
@@ -209,7 +217,7 @@ export function ReportPage() {
               )}
             </div>
 
-            <div className="mb-4 card overflow-hidden lg:hidden">
+            <div className="mb-2 card overflow-hidden sm:mb-4 lg:hidden">
               <div className="border-b border-line px-4 py-3 text-sm font-semibold text-ink">
                 Student-wise summary
               </div>

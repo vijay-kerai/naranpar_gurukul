@@ -7,6 +7,13 @@ const attendanceClass: Record<AttendanceStatus | 'U', string> = {
   U: 'bg-unmarked/15 text-ink-muted',
 }
 
+const statusName: Record<AttendanceStatus | 'U', string> = {
+  P: 'Present',
+  A: 'Absent',
+  L: 'Leave',
+  U: 'Unmarked',
+}
+
 export function StatusBadge({
   status,
   label,
@@ -16,7 +23,8 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${attendanceClass[status]}`}
+      aria-label={/[A-Za-z]/.test(label) ? label : `${label} ${statusName[status]}`}
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.65rem] font-bold tabular-nums sm:h-auto sm:min-w-0 sm:px-2.5 sm:py-1 sm:text-xs sm:font-semibold ${attendanceClass[status]}`}
     >
       {label}
     </span>

@@ -33,15 +33,19 @@ export function StatTile({
 
   return (
     <div
-      className={`flex min-h-[5.5rem] flex-col justify-between rounded-2xl border p-3.5 shadow-card sm:min-h-[5.75rem] sm:p-4 ${tones[tone]}`}
+      className={`flex min-h-0 flex-col justify-between rounded-xl border p-2 shadow-card sm:min-h-[5.5rem] sm:rounded-2xl sm:p-4 ${tones[tone]}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-ink-muted">
+      <div className="flex items-start justify-between gap-1">
+        <p className="text-[0.62rem] font-semibold uppercase tracking-wide text-ink-muted sm:text-[0.68rem]">
           {label}
         </p>
-        {icon ? <span className={`shrink-0 ${valueTone[tone]}`}>{icon}</span> : null}
+        {icon ? (
+          <span className={`hidden shrink-0 sm:inline ${valueTone[tone]}`}>{icon}</span>
+        ) : null}
       </div>
-      <p className={`mt-2 text-2xl font-bold tabular-nums leading-none ${valueTone[tone]}`}>
+      <p
+        className={`mt-1 text-xl font-bold tabular-nums leading-none sm:mt-2 sm:text-2xl ${valueTone[tone]}`}
+      >
         {value}
       </p>
     </div>
