@@ -1,7 +1,6 @@
-import { ChevronLeft, ChevronRight, Download, LogOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { NAV_ITEMS } from '../../lib/nav'
 
 export function Sidebar({
@@ -12,7 +11,6 @@ export function Sidebar({
   onToggle: () => void
 }) {
   const { user, logout } = useAuth()
-  const { canInstall, promptInstall } = useInstallPrompt()
   const initial = (user?.email?.[0] ?? 'G').toUpperCase()
   const email = user?.email ?? 'Staff'
 
@@ -70,18 +68,6 @@ export function Sidebar({
               </p>
             </div>
           </div>
-        ) : null}
-
-        {canInstall ? (
-          <button
-            type="button"
-            className={['btn-secondary btn-sm mb-1 w-full', collapsed ? '!px-2' : ''].join(' ')}
-            title="Install app"
-            onClick={() => void promptInstall()}
-          >
-            <Download className="h-4 w-4" />
-            {!collapsed ? <span>Install app</span> : null}
-          </button>
         ) : null}
 
         <div className="relative flex gap-1">

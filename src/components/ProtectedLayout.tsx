@@ -8,7 +8,7 @@ import { Skeleton } from '../ui/Skeleton'
 import { BottomNav } from './layout/BottomNav'
 import { OfflineBanner } from './layout/OfflineBanner'
 import { Sidebar } from './layout/Sidebar'
-import { InstallBanner } from './pwa/InstallBanner'
+import { InstallPrompt } from './pwa/InstallPrompt'
 import { PwaUpdateToast } from './pwa/PwaUpdateToast'
 
 function StudentsErrorBanner() {
@@ -40,11 +40,11 @@ function AuthenticatedShell({
       <Sidebar collapsed={collapsed} onToggle={onToggle} />
       <div className="app-main">
         <OfflineBanner />
-        <InstallBanner />
         <StudentsErrorBanner />
         <Outlet />
       </div>
       <BottomNav />
+      <InstallPrompt />
       <PwaUpdateToast />
     </div>
   )

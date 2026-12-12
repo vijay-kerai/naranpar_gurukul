@@ -2,7 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
+import { initInstallPromptCapture } from './hooks/useInstallPrompt'
 import './index.css'
+
+// Capture install event as early as possible (web.dev best practice).
+initInstallPromptCapture()
 
 const updateSW = registerSW({
   immediate: true,

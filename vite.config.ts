@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
+      // autoUpdate keeps SW fresh so Chrome installability stays reliable
+      registerType: 'autoUpdate',
       includeAssets: ['logo.png', 'favicon.svg', 'icons/*.png'],
       manifest: {
         id: '/',
