@@ -15,7 +15,6 @@ import { PullToRefresh } from '../components/mobile/PullToRefresh'
 import { StatTile } from '../components/home/StatTile'
 import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
 import { useStudentsContext } from '../contexts/StudentsContext'
-import { useToast } from '../contexts/ToastContext'
 import { buildMonthTrend } from '../lib/attendanceStats'
 import {
   currentYearMonth,
@@ -33,7 +32,6 @@ import type { AttendanceDay, AttendanceSummary } from '../types'
 
 export function HomePage() {
   const { activeStudents, loading: studentsLoading, refresh: refreshStudents } = useStudentsContext()
-  const { toast } = useToast()
   const { version, getDay, getMonth, invalidate } = useAttendanceCache()
   const [summary, setSummary] = useState<AttendanceSummary | null>(null)
   const [dayTaken, setDayTaken] = useState(false)
