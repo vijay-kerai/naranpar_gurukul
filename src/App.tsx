@@ -13,16 +13,18 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route element={<ProtectedLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/attendance" element={<AttendancePage />} />
-              <Route path="/students" element={<StudentsPage />} />
-              <Route path="/report" element={<ReportPage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <div className="flex h-full min-h-0 flex-1 flex-col">
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route element={<ProtectedLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/attendance" element={<AttendancePage />} />
+                <Route path="/students" element={<StudentsPage />} />
+                <Route path="/report" element={<ReportPage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </BrowserRouter>
       </ToastProvider>
     </AuthProvider>

@@ -38,9 +38,7 @@ export function AttendanceList({
         ref={parentRef}
         onScroll={onScroll}
         className="min-h-0 flex-1 overflow-y-auto"
-        style={{
-          paddingBottom: isDesktop ? 8 : 'calc(var(--nav-h) + 80px + var(--safe-bottom))',
-        }}
+        style={{ paddingBottom: 8 }}
       >
         <div style={{ height: totalHeight, position: 'relative' }}>
           {virtualItems.map(({ item, offset, index }) => (

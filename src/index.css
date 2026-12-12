@@ -17,15 +17,20 @@
   --leave: #ea580c;
   --unmarked: #94a3b8;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --nav-h: 64px;
+  --nav-h: 56px;
   --sidebar-w: 220px;
 }
 
 @layer base {
+  * {
+    box-sizing: border-box;
+  }
+
   html,
-  body,
-  #root {
+  body {
+    width: 100%;
     height: 100%;
+    margin: 0;
     overflow: hidden;
   }
 
@@ -37,9 +42,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  * {
-    box-sizing: border-box;
+  /* Fill the visible viewport exactly — no dvh/vh mismatch gaps */
+  #root {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
   }
+
 
   button:focus-visible,
   input:focus-visible,
@@ -54,16 +67,26 @@
 @layer components {
   .app-shell {
     display: flex;
-    height: 100%;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
     width: 100%;
+    height: 100%;
     overflow: hidden;
+    background-color: var(--page);
+  }
+
+  @media (min-width: 1024px) {
+    .app-shell {
+      flex-direction: row;
+    }
   }
 
   .app-main {
     display: flex;
     min-height: 0;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 auto;
     flex-direction: column;
     overflow: hidden;
     background-color: var(--page);
@@ -75,7 +98,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: calc(var(--nav-h) + 16px + var(--safe-bottom));
+    padding-bottom: 16px;
   }
 
   @media (min-width: 1024px) {
@@ -283,14 +306,13 @@
     width: 72px;
   }
 
+  /* In-flow bottom bar — always flush to the bottom of #root */
   .bottom-nav {
-    position: fixed;
-    inset-inline: 0;
-    bottom: 0;
     z-index: 40;
+    flex: 0 0 auto;
+    margin-top: auto;
     border-top: 1px solid var(--line);
-    background-color: color-mix(in srgb, #fff 95%, transparent);
-    backdrop-filter: blur(8px);
+    background-color: #fff;
     padding-bottom: var(--safe-bottom);
   }
 
@@ -301,24 +323,18 @@
   }
 
   .attendance-save-bar {
-    position: fixed;
-    inset-inline: 0;
     z-index: 30;
+    flex: 0 0 auto;
     border-top: 1px solid var(--line);
-    background-color: color-mix(in srgb, #fff 95%, transparent);
+    background-color: #fff;
     padding: 0.75rem 1rem;
-    backdrop-filter: blur(8px);
-    bottom: calc(var(--nav-h) + var(--safe-bottom));
   }
 
   @media (min-width: 1024px) {
     .attendance-save-bar {
-      position: static;
-      z-index: auto;
       margin: 0.75rem 1.5rem 1rem;
       border-radius: 1rem;
       border: 1px solid var(--line);
-      bottom: auto;
       padding-left: 1rem;
       padding-right: 1rem;
     }
