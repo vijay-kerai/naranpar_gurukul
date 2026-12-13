@@ -10,11 +10,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useBlocker, useSearchParams } from 'react-router-dom'
 import { AttendanceList } from '../components/attendance/AttendanceList'
 import { AttendanceToolbar } from '../components/attendance/AttendanceToolbar'
+import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { StatTile } from '../components/home/StatTile'
 import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
 import { useStudentsContext } from '../contexts/StudentsContext'
 import { useToast } from '../contexts/ToastContext'
 import { useIsDesktop } from '../hooks/useMediaQuery'
+import { useLocale } from '../i18n/LocaleContext'
 import { formatDisplayDate, isFutureDateId, toDateId } from '../lib/dates'
 import { friendlyError } from '../lib/errors'
 import { countUnmarked, filterStudents, uniqueSorted } from '../lib/filters'
@@ -26,6 +28,7 @@ import { Skeleton } from '../ui/Skeleton'
 import type { AttendanceMark, AttendanceStatus } from '../types'
 
 export function AttendancePage() {
+  const { t, dateLocale } = useLocale()
   const { activeStudents, loading: studentsLoading, refresh: refreshStudents } = useStudentsContext()
   const { version, getDay, saveDay, invalidate } = useAttendanceCache()
   const { toast } = useToast()
@@ -134,7 +137,7 @@ export function AttendancePage() {
           setAlreadySaved(false)
           setDirty(false)
           setLoadFailed(true)
-          setError(friendlyError(err, 'Could not load attendance'))
+          setError(friendlyError(err, t, 'attendance.loadErrorFallback'))
           setLoaded(true)
         }
       }
@@ -143,7 +146,7 @@ export function AttendancePage() {
     return () => {
       cancelled = true
     }
-  }, [dateId, idsKey, studentsLoading, getDay, version])
+  }, [dateId, idsKey, studentsLoading, getDay, version, t])
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -200,7 +203,7 @@ export function AttendancePage() {
   function requestDateChange(next: string) {
     if (next === dateId) return
     if (isFutureDateId(next, todayId)) {
-      toast('Future dates are locked. You can only take attendance for today or past days.', 'info')
+      toast(t('attendance.futureLockedToast'), 'info')
       return
     }
     if (dirty) {
@@ -217,7 +220,7 @@ export function AttendancePage() {
     for (const s of filtered) next[s.id] = { status: 'P', updatedAt: now }
     setMarks(next)
     setDirty(true)
-    toast('Filtered students marked Present', 'success')
+    toast(t('attendance.markedPresentToast'), 'success')
   }
 
   async function confirmSave() {
@@ -237,11 +240,11 @@ export function AttendancePage() {
       setDirty(false)
       setConfirmOpen(false)
       toast(
-        wasUpdate ? 'Attendance updated successfully' : 'Attendance saved successfully',
+        wasUpdate ? t('attendance.updatedToast') : t('attendance.savedToast'),
         'success',
       )
     } catch (err) {
-      const msg = friendlyError(err, 'Save failed')
+      const msg = friendlyError(err, t, 'attendance.saveFailed')
       setError(msg)
       toast(msg, 'error')
     } finally {
@@ -253,14 +256,14 @@ export function AttendancePage() {
     setMarks({})
     setDirty(true)
     setResetOpen(false)
-    toast('Attendance marks cleared', 'info')
+    toast(t('attendance.clearedToast'), 'info')
   }
 
-  const dateLabel = formatDisplayDate(new Date(`${dateId}T00:00:00`))
+  const dateLabel = formatDisplayDate(new Date(`${dateId}T00:00:00`), dateLocale)
 
   async function handlePullRefresh() {
     if (dirty) {
-      toast('Save or discard changes before refreshing', 'info')
+      toast(t('attendance.refreshDirtyToast'), 'info')
       return
     }
     invalidate()
@@ -272,16 +275,16 @@ export function AttendancePage() {
   if (isFuture) {
     statusBanner = {
       tone: 'border-absent/20 bg-absent/5 text-absent',
-      title: 'Future date locked',
-      body: 'Attendance cannot be filled for future days. Use the Date field to pick today or a past day.',
+      title: t('attendance.bannerFutureTitle'),
+      body: t('attendance.bannerFutureBody'),
     }
   } else if (dirty) {
     statusBanner = {
       tone: 'border-brand/30 bg-brand-light text-brand',
-      title: alreadySaved ? 'Unsaved edits' : 'Unsaved marks',
+      title: alreadySaved ? t('attendance.bannerUnsavedEditsTitle') : t('attendance.bannerUnsavedMarksTitle'),
       body: alreadySaved
-        ? 'Tap Update Attendance to save your changes.'
-        : 'Tap Save Attendance when you finish. Unmarked students save as Present.',
+        ? t('attendance.bannerUnsavedEditsBody')
+        : t('attendance.bannerUnsavedMarksBody'),
     }
   }
 
@@ -294,16 +297,17 @@ export function AttendancePage() {
             <CalendarDays className="h-5 w-5" />
           </div>
           <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
-            <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">Attendance</h1>
+            <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">{t('attendance.title')}</h1>
             <p className="truncate text-xs text-ink-muted sm:mt-0.5 sm:text-sm">{dateLabel}</p>
           </div>
+          <LanguageSwitcher compact />
         </div>
 
         <div className="mb-3 hidden grid-cols-4 gap-3 sm:mb-3 sm:grid">
-          <StatTile label="Present" value={live.present} tone="present" icon={<Check className="h-4 w-4" />} />
-          <StatTile label="Absent" value={live.absent} tone="absent" icon={<UserX className="h-4 w-4" />} />
-          <StatTile label="Leave" value={live.leave} tone="leave" icon={<Clock className="h-4 w-4" />} />
-          <StatTile label="Total" value={ids.length} tone="sky" icon={<Users className="h-4 w-4" />} />
+          <StatTile label={t('status.present')} value={live.present} tone="present" icon={<Check className="h-4 w-4" />} />
+          <StatTile label={t('status.absent')} value={live.absent} tone="absent" icon={<UserX className="h-4 w-4" />} />
+          <StatTile label={t('status.leave')} value={live.leave} tone="leave" icon={<Clock className="h-4 w-4" />} />
+          <StatTile label={t('attendance.total')} value={ids.length} tone="sky" icon={<Users className="h-4 w-4" />} />
         </div>
 
         {statusBanner ? (
@@ -352,25 +356,25 @@ export function AttendancePage() {
         ) : loadFailed ? (
           <div className="card p-4">
             <EmptyState
-              title="Could not load attendance"
-              message={error ?? 'Check your connection and try again.'}
+              title={t('attendance.loadErrorTitle')}
+              message={error ?? t('attendance.loadErrorRetry')}
             />
           </div>
         ) : activeStudents.length === 0 ? (
           <div className="card p-4">
             <EmptyState
-              title="No students yet"
-              message="Add students before taking attendance."
+              title={t('attendance.noStudentsTitle')}
+              message={t('attendance.noStudentsMessage')}
               action={
                 <Link to="/students" className="btn-primary">
-                  Go to Students
+                  {t('attendance.goToStudents')}
                 </Link>
               }
             />
           </div>
         ) : filtered.length === 0 ? (
           <div className="card p-4">
-            <EmptyState title="No matches" message="Try changing search or filters." />
+            <EmptyState title={t('attendance.noMatchesTitle')} message={t('attendance.noMatchesMessage')} />
           </div>
         ) : (
           <AttendanceList
@@ -390,10 +394,9 @@ export function AttendancePage() {
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-muted">
               <strong className="text-ink">
-                {markedCount} / {ids.length}
-              </strong>{' '}
-              marked
-              {alreadySaved ? ' · Editing saved day' : ' · Unmarked save as Present'}
+                {t('attendance.markedSummary', { marked: markedCount, total: ids.length })}
+              </strong>
+              {alreadySaved ? t('attendance.editingSavedDay') : t('attendance.unmarkedSaveAsPresent')}
             </p>
             <Button
               className="min-w-[180px] flex-1 sm:flex-none"
@@ -401,7 +404,7 @@ export function AttendancePage() {
               disabled={saving || !canSave || (!dirty && alreadySaved)}
             >
               <Save className="h-4 w-4" />
-              {alreadySaved ? 'Update Attendance' : 'Save Attendance'}
+              {alreadySaved ? t('attendance.update') : t('attendance.save')}
             </Button>
           </div>
         </div>
@@ -409,46 +412,41 @@ export function AttendancePage() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title={alreadySaved ? 'Update attendance?' : 'Confirm attendance save'}
-        confirmLabel={alreadySaved ? 'Update now' : 'Save now'}
+        title={alreadySaved ? t('attendance.confirmUpdateTitle') : t('attendance.confirmSaveTitle')}
+        confirmLabel={alreadySaved ? t('attendance.updateNow') : t('attendance.saveNow')}
         loading={saving}
         onClose={() => !saving && setConfirmOpen(false)}
         onConfirm={() => void confirmSave()}
       >
         <ul className="space-y-1 text-sm">
           <li>
-            Present: <strong>{live.present}</strong>
+            {t('attendance.confirmPresent')} <strong>{live.present}</strong>
           </li>
           <li>
-            Absent: <strong>{live.absent}</strong>
+            {t('attendance.confirmAbsent')} <strong>{live.absent}</strong>
           </li>
           <li>
-            Leave: <strong>{live.leave}</strong>
+            {t('attendance.confirmLeave')} <strong>{live.leave}</strong>
           </li>
-          <li>
-            Unmarked: <strong>{unmarked}</strong> (will be saved as Present)
-          </li>
+          <li>{t('attendance.confirmUnmarked', { count: unmarked })}</li>
         </ul>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={resetOpen}
-        title="Clear all marks?"
-        confirmLabel="Reset"
+        title={t('attendance.clearMarksTitle')}
+        confirmLabel={t('attendance.reset')}
         danger
         onClose={() => setResetOpen(false)}
         onConfirm={resetMarks}
       >
-        <p className="text-sm">
-          Clear all marks for {dateId}? Students will show as unmarked until you select P, A or L
-          again.
-        </p>
+        <p className="text-sm">{t('attendance.clearMarksBody', { date: dateId })}</p>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={Boolean(pendingDate)}
-        title="Discard unsaved changes?"
-        confirmLabel="Change date"
+        title={t('attendance.discardDateTitle')}
+        confirmLabel={t('attendance.changeDate')}
         danger
         onClose={() => {
           setPendingDate(null)
@@ -459,15 +457,13 @@ export function AttendancePage() {
           setPendingDate(null)
         }}
       >
-        <p className="text-sm">
-          You have unsaved attendance marks. Changing the date will discard them.
-        </p>
+        <p className="text-sm">{t('attendance.discardDateBody')}</p>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={blocker.state === 'blocked'}
-        title="Leave without saving?"
-        confirmLabel="Leave"
+        title={t('attendance.leavePageTitle')}
+        confirmLabel={t('attendance.leavePageConfirm')}
         danger
         onClose={() => {
           if (blocker.state === 'blocked') blocker.reset()
@@ -476,9 +472,7 @@ export function AttendancePage() {
           if (blocker.state === 'blocked') blocker.proceed()
         }}
       >
-        <p className="text-sm">
-          You have unsaved attendance marks. Leave this page and discard them?
-        </p>
+        <p className="text-sm">{t('attendance.leavePageBody')}</p>
       </ConfirmDialog>
     </div>
   )

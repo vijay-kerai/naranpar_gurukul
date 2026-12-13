@@ -1,4 +1,5 @@
 import { Check, RotateCcw, Search } from 'lucide-react'
+import { useLocale } from '../../i18n/LocaleContext'
 import type { AttendanceStatus } from '../../types'
 import { StatusBadge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
@@ -48,13 +49,15 @@ export function AttendanceToolbar({
   onMarkAllPresent: () => void
   onReset: () => void
 }) {
+  const { t } = useLocale()
+
   return (
     <div className="rounded-xl border border-line bg-white p-1.5 shadow-card sm:rounded-2xl sm:p-3">
       <div className="flex flex-col gap-1 sm:hidden">
         <div className="flex gap-1">
           <input
             type="date"
-            aria-label="Date"
+            aria-label={t('attendance.date')}
             className="input !w-[9.5rem] shrink-0 !rounded-lg !px-1.5 !py-1.5 !text-xs"
             value={dateId}
             max={todayId}
@@ -63,10 +66,10 @@ export function AttendanceToolbar({
           <span className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
             <input
-              aria-label="Search"
+              aria-label={t('attendance.search')}
               className="input !rounded-lg !py-1.5 !pl-7 !pr-2 !text-xs"
               value={query}
-              placeholder="Search…"
+              placeholder={t('attendance.searchPlaceholderMobile')}
               onChange={(e) => onQueryChange(e.target.value)}
             />
           </span>
@@ -74,33 +77,33 @@ export function AttendanceToolbar({
 
         <div className="grid grid-cols-3 gap-1">
           <CompactSelect
-            label="Standard"
+            label={t('attendance.standard')}
             value={standard}
             onChange={(e) => onStandardChange(e.target.value)}
             options={[
-              { value: 'all', label: 'Std' },
+              { value: 'all', label: t('attendance.filterStd') },
               ...standards.map((s) => ({ value: s, label: s })),
             ]}
           />
           <CompactSelect
-            label="Room"
+            label={t('attendance.room')}
             value={room}
             onChange={(e) => onRoomChange(e.target.value)}
             options={[
-              { value: 'all', label: 'Room' },
+              { value: 'all', label: t('attendance.filterRoom') },
               ...rooms.map((r) => ({ value: r, label: r })),
             ]}
           />
           <CompactSelect
-            label="Status"
+            label={t('attendance.statusFilter')}
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value as typeof statusFilter)}
             options={[
-              { value: 'all', label: 'Status' },
-              { value: 'P', label: 'Present' },
-              { value: 'A', label: 'Absent' },
-              { value: 'L', label: 'Leave' },
-              { value: 'U', label: 'Unmarked' },
+              { value: 'all', label: t('attendance.filterStatus') },
+              { value: 'P', label: t('status.present') },
+              { value: 'A', label: t('status.absent') },
+              { value: 'L', label: t('status.leave') },
+              { value: 'U', label: t('status.unmarked') },
             ]}
           />
         </div>
@@ -113,11 +116,11 @@ export function AttendanceToolbar({
             className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand-light/50 text-[0.7rem] font-semibold text-brand disabled:opacity-40"
           >
             <Check className="h-3.5 w-3.5" />
-            All P
+            {t('attendance.markAllPresentShort')}
           </button>
           <button
             type="button"
-            aria-label="Reset marks"
+            aria-label={t('attendance.resetMarksAria')}
             disabled={!canEdit}
             onClick={onReset}
             className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-line px-2.5 text-[0.7rem] font-semibold text-ink-muted disabled:opacity-40"
@@ -139,7 +142,7 @@ export function AttendanceToolbar({
       <div className="hidden flex-col gap-2 sm:flex xl:flex-row xl:items-end xl:gap-3">
         <div className="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-3 xl:grid-cols-5">
           <label className="block">
-            <span className="label">Date</span>
+            <span className="label">{t('attendance.date')}</span>
             <input
               type="date"
               className="input"
@@ -149,45 +152,45 @@ export function AttendanceToolbar({
             />
           </label>
           <label className="block">
-            <span className="label">Search</span>
+            <span className="label">{t('attendance.search')}</span>
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
               <input
                 className="input pl-9"
                 value={query}
-                placeholder="Name, room…"
+                placeholder={t('attendance.searchPlaceholderDesktop')}
                 onChange={(e) => onQueryChange(e.target.value)}
               />
             </span>
           </label>
           <Select
-            label="Standard"
+            label={t('attendance.standard')}
             value={standard}
             onChange={(e) => onStandardChange(e.target.value)}
             options={[
-              { value: 'all', label: 'All standards' },
+              { value: 'all', label: t('attendance.allStandards') },
               ...standards.map((s) => ({ value: s, label: s })),
             ]}
           />
           <Select
-            label="Room"
+            label={t('attendance.room')}
             value={room}
             onChange={(e) => onRoomChange(e.target.value)}
             options={[
-              { value: 'all', label: 'All rooms' },
+              { value: 'all', label: t('attendance.allRooms') },
               ...rooms.map((r) => ({ value: r, label: r })),
             ]}
           />
           <Select
-            label="Status"
+            label={t('attendance.statusFilter')}
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value as typeof statusFilter)}
             options={[
-              { value: 'all', label: 'All statuses' },
-              { value: 'P', label: 'Present' },
-              { value: 'A', label: 'Absent' },
-              { value: 'L', label: 'Leave' },
-              { value: 'U', label: 'Unmarked' },
+              { value: 'all', label: t('attendance.allStatuses') },
+              { value: 'P', label: t('status.present') },
+              { value: 'A', label: t('status.absent') },
+              { value: 'L', label: t('status.leave') },
+              { value: 'U', label: t('status.unmarked') },
             ]}
           />
         </div>
@@ -200,21 +203,21 @@ export function AttendanceToolbar({
             disabled={!canEdit}
           >
             <Check className="h-4 w-4" />
-            Mark all present
+            {t('attendance.markAllPresent')}
           </Button>
           <Button variant="secondary" size="sm" onClick={onReset} disabled={!canEdit}>
             <RotateCcw className="h-4 w-4" />
-            Reset
+            {t('attendance.reset')}
           </Button>
         </div>
       </div>
 
       <div className="mt-2 hidden items-center justify-between gap-2 border-t border-line pt-2 sm:flex">
         <div className="flex flex-wrap items-center gap-1.5">
-          <StatusBadge status="P" label={`${live.present} Present`} />
-          <StatusBadge status="A" label={`${live.absent} Absent`} />
-          <StatusBadge status="L" label={`${live.leave} Leave`} />
-          <StatusBadge status="U" label={`${unmarked} Unmarked`} />
+          <StatusBadge status="P" label={t('attendance.countPresent', { count: live.present })} />
+          <StatusBadge status="A" label={t('attendance.countAbsent', { count: live.absent })} />
+          <StatusBadge status="L" label={t('attendance.countLeave', { count: live.leave })} />
+          <StatusBadge status="U" label={t('attendance.countUnmarked', { count: unmarked })} />
         </div>
         <span className="text-xs font-semibold tabular-nums text-ink-muted">{progress}%</span>
       </div>

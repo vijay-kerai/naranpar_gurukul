@@ -1,13 +1,14 @@
 import { Modal } from './Modal'
 import { Button } from './Button'
 import type { ReactNode } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
 
 export function ConfirmDialog({
   open,
   title,
   children,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   loading,
   danger,
   onConfirm,
@@ -23,13 +24,17 @@ export function ConfirmDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
+  const { t } = useLocale()
+  const resolvedConfirm = confirmLabel ?? t('common.confirm')
+  const resolvedCancel = cancelLabel ?? t('common.cancel')
+
   return (
     <Modal open={open} title={title} onClose={onClose}>
       <div className="space-y-4">
         <div className="text-sm text-ink-muted">{children}</div>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={onClose} disabled={loading}>
-            {cancelLabel}
+            {resolvedCancel}
           </Button>
           <Button
             variant={danger ? 'danger' : 'primary'}
@@ -37,7 +42,7 @@ export function ConfirmDialog({
             loading={loading}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {resolvedConfirm}
           </Button>
         </div>
       </div>

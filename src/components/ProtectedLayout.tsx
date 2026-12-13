@@ -3,6 +3,7 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { AttendanceCacheProvider } from '../contexts/AttendanceCacheContext'
 import { StudentsProvider, useStudentsContext } from '../contexts/StudentsContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useLocale } from '../i18n/LocaleContext'
 import { Button } from '../ui/Button'
 import { Skeleton } from '../ui/Skeleton'
 import { BottomNav } from './layout/BottomNav'
@@ -13,15 +14,16 @@ import { PwaUpdateToast } from './pwa/PwaUpdateToast'
 
 function StudentsErrorBanner() {
   const { error, refresh, loading } = useStudentsContext()
+  const { t } = useLocale()
   if (!error) return null
   return (
     <div className="shrink-0 border-b border-absent/20 bg-absent/5 px-4 py-2.5">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-absent">
-          Could not load students. {error}
+          {t('students.bannerLoadError', { error })}
         </p>
         <Button variant="secondary" size="sm" loading={loading} onClick={() => void refresh()}>
-          Retry
+          {t('common.retry')}
         </Button>
       </div>
     </div>

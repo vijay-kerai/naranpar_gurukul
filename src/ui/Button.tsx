@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -25,6 +26,7 @@ export function Button({
   disabled,
   ...props
 }: ButtonProps) {
+  const { t } = useLocale()
   return (
     <button
       className={[variants[variant], size === 'sm' ? 'btn-sm' : '', className]
@@ -33,7 +35,7 @@ export function Button({
       disabled={disabled || loading}
       {...props}
     >
-      {loading ? 'Please wait…' : children}
+      {loading ? t('common.pleaseWait') : children}
     </button>
   )
 }

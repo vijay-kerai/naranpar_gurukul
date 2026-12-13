@@ -1,6 +1,20 @@
+import { useLocale } from '../../i18n/LocaleContext'
+import type { MessageKey } from '../../i18n/locales/en'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
 import type { ImportPreviewRow } from '../../services/excel'
+
+function translateImportError(
+  err: string,
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string,
+): string {
+  if (err === 'Duplicate phone already in roster') return t('students.importDupRoster')
+  const match = /^Duplicate phone in file \(also row (\d+)\)$/.exec(err)
+  if (match) return t('students.importDupInFile', { row: match[1]! })
+  if (err === 'Missing phone') return t('errors.missingPhone')
+  if (err === 'Invalid phone (need 10-digit mobile)') return t('errors.invalidPhone')
+  return err
+}
 
 export function StudentImportModal({
   rows,
@@ -13,22 +27,34 @@ export function StudentImportModal({
   onClose: () => void
   onConfirm: () => void
 }) {
+  const { t } = useLocale()
   const validCount = rows?.filter((r) => !r.errors.length).length ?? 0
   const errorCount = rows?.filter((r) => r.errors.length).length ?? 0
   const dupCount =
     rows?.filter((r) => r.errors.some((e) => e.toLowerCase().includes('duplicate'))).length ?? 0
 
   return (
-    <Modal open={Boolean(rows)} title="Import preview" wide onClose={() => !importing && onClose()}>
+    <Modal
+      open={Boolean(rows)}
+      title={t('students.importPreviewTitle')}
+      wide
+      onClose={() => !importing && onClose()}
+    >
       {rows ? (
         <div className="space-y-3">
           <p className="text-sm text-ink-muted">
-            {rows.length} rows · {validCount} valid · {errorCount} with errors
-            {dupCount ? ` · ${dupCount} duplicate phone` : ''}
+            {t('students.importSummary', {
+              rows: rows.length,
+              valid: validCount,
+              errors: errorCount,
+            })}
+            {dupCount
+              ? t('students.importDupSuffix', { count: dupCount })
+              : ''}
           </p>
           {dupCount ? (
             <p className="rounded-lg bg-leave/10 px-3 py-2 text-xs font-medium text-leave">
-              Duplicate phones (roster or this file) are blocked and will not import.
+              {t('students.importDupBanner')}
             </p>
           ) : null}
           <div className="max-h-72 overflow-auto rounded-xl border border-line">
@@ -38,20 +64,29 @@ export function StudentImportModal({
                 className="border-b border-line px-3 py-2 text-sm last:border-0"
               >
                 <p className="font-medium">
-                  Row {row.rowNumber} · {row.data.name || '(no name)'}
+                  {t('students.importRow', {
+                    n: row.rowNumber,
+                    name: row.data.name || t('students.importNoName'),
+                  })}
                 </p>
                 {row.errors.length ? (
-                  <p className="text-xs text-absent">{row.errors.join(', ')}</p>
+                  <p className="text-xs text-absent">
+                    {row.errors.map((e) => translateImportError(e, t)).join(', ')}
+                  </p>
                 ) : (
                   <p className="text-xs text-ink-muted">
-                    Std {row.data.standard} · {row.data.village} · {row.data.parentPhone}
+                    {t('students.importRowMeta', {
+                      standard: row.data.standard,
+                      village: row.data.village,
+                      phone: row.data.parentPhone,
+                    })}
                   </p>
                 )}
               </div>
             ))}
             {rows.length > 100 ? (
               <p className="px-3 py-2 text-xs text-ink-muted">
-                Showing first 100 preview rows. All valid rows will import.
+                {t('students.importShowingFirst100')}
               </p>
             ) : null}
           </div>
@@ -62,7 +97,7 @@ export function StudentImportModal({
               disabled={importing}
               onClick={onClose}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               className="flex-1"
@@ -70,7 +105,7 @@ export function StudentImportModal({
               disabled={!validCount}
               onClick={onConfirm}
             >
-              Import {validCount} valid
+              {t('students.importConfirm', { count: validCount })}
             </Button>
           </div>
         </div>

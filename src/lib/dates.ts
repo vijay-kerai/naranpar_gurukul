@@ -1,18 +1,3 @@
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-
 export function toDateId(date = new Date()): string {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
@@ -24,16 +9,23 @@ export function isFutureDateId(dateId: string, today = toDateId()): boolean {
   return dateId.localeCompare(today) > 0
 }
 
-export function formatDisplayDate(date = new Date()): string {
-  return date.toLocaleDateString('en-IN', {
+export function formatDisplayDate(date = new Date(), locale = 'en-IN'): string {
+  return date.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   })
 }
 
-export function formatMonthLabel(year: number, monthIndex: number): string {
-  return `${months[monthIndex]} ${year}`
+export function formatMonthLabel(
+  year: number,
+  monthIndex: number,
+  locale = 'en-IN',
+): string {
+  return new Date(year, monthIndex, 1).toLocaleDateString(locale, {
+    month: 'long',
+    year: 'numeric',
+  })
 }
 
 export function monthDateIds(year: number, monthIndex: number): string[] {
@@ -55,8 +47,8 @@ export function currentYearMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
-export function formatDateId(dateId: string): string {
-  return formatDisplayDate(new Date(`${dateId}T00:00:00`))
+export function formatDateId(dateId: string, locale = 'en-IN'): string {
+  return formatDisplayDate(new Date(`${dateId}T00:00:00`), locale)
 }
 
 export function currentMonthRange(today = toDateId()): { from: string; to: string } {

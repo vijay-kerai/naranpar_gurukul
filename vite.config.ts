@@ -8,12 +8,12 @@ export default defineConfig({
     VitePWA({
       // autoUpdate keeps SW fresh so Chrome installability stays reliable
       registerType: 'autoUpdate',
-      includeAssets: ['logo.png', 'favicon.svg', 'icons/*.png'],
+      includeAssets: ['logo.png', 'logo-circle.png', 'favicon.png', 'favicon.svg', 'icons/*.png'],
       manifest: {
         id: '/',
-        name: 'SGAN Attendance',
-        short_name: 'SGAN',
-        description: 'Hostel attendance for SGAN',
+        name: 'SGN Attendance',
+        short_name: 'SGN',
+        description: 'Hostel attendance for SGN',
         theme_color: '#D97706',
         background_color: '#FAF8F4',
         display: 'standalone',

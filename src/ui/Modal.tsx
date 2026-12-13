@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
 
 export function Modal({
   open,
@@ -14,6 +15,8 @@ export function Modal({
   children: ReactNode
   wide?: boolean
 }) {
+  const { t } = useLocale()
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -26,11 +29,11 @@ export function Modal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center sm:items-center sm:p-4">
+    <div className="modal-root fixed inset-0 z-50 flex items-stretch justify-center sm:items-center sm:p-4">
       <button
         type="button"
-        className="absolute inset-0 bg-ink/40 max-sm:hidden"
-        aria-label="Close dialog"
+        className="modal-backdrop absolute inset-0 bg-ink/40 max-sm:hidden"
+        aria-label={t('common.closeDialog')}
         onClick={onClose}
       />
       <div
@@ -38,7 +41,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={[
-          'relative z-10 flex h-full max-h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-card sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl',
+          'modal-panel relative z-10 flex h-full max-h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-card sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
         ].join(' ')}
       >

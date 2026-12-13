@@ -10,11 +10,13 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { MiniBars } from '../components/home/MiniBars'
 import { PullToRefresh } from '../components/mobile/PullToRefresh'
 import { StatTile } from '../components/home/StatTile'
 import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
 import { useStudentsContext } from '../contexts/StudentsContext'
+import { useLocale } from '../i18n/LocaleContext'
 import { buildMonthTrend } from '../lib/attendanceStats'
 import {
   currentYearMonth,
@@ -31,6 +33,7 @@ import { SkeletonCards } from '../ui/Skeleton'
 import type { AttendanceDay, AttendanceSummary } from '../types'
 
 export function HomePage() {
+  const { t, dateLocale } = useLocale()
   const { activeStudents, loading: studentsLoading, refresh: refreshStudents } = useStudentsContext()
   const { version, getDay, getMonth, invalidate } = useAttendanceCache()
   const [summary, setSummary] = useState<AttendanceSummary | null>(null)
@@ -64,7 +67,7 @@ export function HomePage() {
         setMonthDays(days)
         hasLoadedRef.current = true
       } catch (err) {
-        if (!cancelled) setError(friendlyError(err, 'Could not load dashboard'))
+        if (!cancelled) setError(friendlyError(err, t, 'home.loadErrorFallback'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -73,7 +76,7 @@ export function HomePage() {
     return () => {
       cancelled = true
     }
-  }, [ids, studentsLoading, today, getDay, getMonth, version])
+  }, [ids, studentsLoading, today, getDay, getMonth, version, t])
 
   const unmarked = dayTaken
     ? Math.max(
@@ -85,7 +88,8 @@ export function HomePage() {
 
   const monthStats = useMemo(() => buildMonthTrend(monthDays, ids), [monthDays, ids])
   const { year, monthIndex } = parseYearMonth(currentYearMonth())
-  const todayLabel = formatDisplayDate()
+  const todayLabel = formatDisplayDate(undefined, dateLocale)
+  const monthLabel = formatMonthLabel(year, monthIndex, dateLocale)
 
   async function handlePullRefresh() {
     invalidate()
@@ -99,29 +103,32 @@ export function HomePage() {
       <div className="page-inner">
         <div className="mb-2 flex items-center justify-between gap-2 sm:mb-4 sm:items-start sm:gap-3">
           <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
-            <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">Home</h1>
+            <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">{t('home.title')}</h1>
             <p className="truncate text-xs text-ink-muted sm:mt-0.5 sm:text-sm">{todayLabel}</p>
           </div>
-          <Link to="/attendance" className="btn-primary shrink-0 !px-2.5 !py-1.5 !text-xs sm:!px-4 sm:!py-2.5 sm:!text-sm">
-            <span className="sm:hidden">{dayTaken ? 'Review' : 'Take'}</span>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <LanguageSwitcher compact />
+            <Link to="/attendance" className="btn-primary shrink-0 !px-2.5 !py-1.5 !text-xs sm:!px-4 sm:!py-2.5 sm:!text-sm">
+            <span className="sm:hidden">{dayTaken ? t('home.reviewShort') : t('home.takeShort')}</span>
             <span className="hidden sm:inline">
-              {dayTaken ? 'Review Today’s Attendance' : 'Take Today’s Attendance'}
+              {dayTaken ? t('home.reviewToday') : t('home.takeToday')}
             </span>
             <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          </Link>
+            </Link>
+          </div>
         </div>
 
         {loading || studentsLoading ? (
           <SkeletonCards count={4} />
         ) : error ? (
-          <EmptyState title="Could not load dashboard" message={error} />
+          <EmptyState title={t('home.loadErrorTitle')} message={error} />
         ) : activeStudents.length === 0 ? (
           <EmptyState
-            title="No students yet"
-            message="Add students to start taking attendance."
+            title={t('home.noStudentsTitle')}
+            message={t('home.noStudentsMessage')}
             action={
               <Link to="/students" className="btn-primary">
-                Go to Students
+                {t('home.goToStudents')}
               </Link>
             }
           />
@@ -143,15 +150,15 @@ export function HomePage() {
                       dayTaken ? 'text-present' : 'text-brand',
                     ].join(' ')}
                   >
-                    Today
+                    {t('home.today')}
                   </p>
                   <p className="mt-1 text-xl font-bold text-ink sm:text-2xl">{todayLabel}</p>
                   <p className="mt-1.5 text-sm text-ink-muted">
                     {dayTaken
                       ? unmarked > 0
-                        ? `Attendance saved · ${unmarked} unmarked remaining`
-                        : 'Attendance completed for today'
-                      : 'Attendance not taken yet'}
+                        ? t('home.attendanceSavedUnmarked', { count: unmarked })
+                        : t('home.attendanceCompleted')
+                      : t('home.attendanceNotTaken')}
                   </p>
                 </div>
                 <Link
@@ -162,7 +169,7 @@ export function HomePage() {
                       ? 'bg-present text-white hover:bg-present/90'
                       : 'bg-brand text-white hover:bg-brand-hover',
                   ].join(' ')}
-                  aria-label="Open attendance"
+                  aria-label={t('home.openAttendanceAria')}
                 >
                   {dayTaken ? (
                     <CheckCircle2 className="h-6 w-6" />
@@ -175,31 +182,31 @@ export function HomePage() {
 
             <div className="mb-2 grid grid-cols-3 gap-1.5 sm:mb-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-5">
               <StatTile
-                label="Active Students"
+                label={t('home.activeStudents')}
                 value={activeStudents.length}
                 tone="brand"
                 icon={<Users className="h-4 w-4" />}
               />
               <StatTile
-                label="Present"
-                value={dayTaken ? (summary?.present ?? 0) : '—'}
+                label={t('status.present')}
+                value={dayTaken ? (summary?.present ?? 0) : t('common.emDash')}
                 tone="present"
                 icon={<CheckCircle2 className="h-4 w-4" />}
               />
               <StatTile
-                label="Absent"
-                value={dayTaken ? (summary?.absent ?? 0) : '—'}
+                label={t('status.absent')}
+                value={dayTaken ? (summary?.absent ?? 0) : t('common.emDash')}
                 tone="absent"
                 icon={<UserRoundX className="h-4 w-4" />}
               />
               <StatTile
-                label="Leave"
-                value={dayTaken ? (summary?.leave ?? 0) : '—'}
+                label={t('status.leave')}
+                value={dayTaken ? (summary?.leave ?? 0) : t('common.emDash')}
                 tone="leave"
                 icon={<Clock3 className="h-4 w-4" />}
               />
               <StatTile
-                label={dayTaken ? 'Unmarked' : 'Pending'}
+                label={dayTaken ? t('status.unmarked') : t('status.pending')}
                 value={unmarked}
                 tone="pending"
                 icon={<UsersRound className="h-4 w-4" />}
@@ -211,12 +218,12 @@ export function HomePage() {
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">
-                      {formatMonthLabel(year, monthIndex)} trend
+                      {t('home.monthTrend', { month: monthLabel })}
                     </h2>
                     <p className="text-xs text-ink-muted">
                       {monthStats.daysRecorded
-                        ? `${monthStats.daysRecorded} day(s) recorded · last 7 shown`
-                        : 'No days recorded yet'}
+                        ? t('home.daysRecorded', { count: monthStats.daysRecorded })
+                        : t('home.noDaysRecorded')}
                     </p>
                   </div>
                 </div>
@@ -227,19 +234,19 @@ export function HomePage() {
                       labels={monthStats.trend.map((t) => t.label)}
                     />
                     <div className="mt-3 flex items-center justify-between rounded-xl bg-page px-3 py-2.5">
-                      <span className="text-sm text-ink-muted">Month average</span>
+                      <span className="text-sm text-ink-muted">{t('home.monthAverage')}</span>
                       <strong className="text-base text-ink">
-                        {monthStats.avg === null ? '—' : `${monthStats.avg}%`}
+                        {monthStats.avg === null ? t('common.emDash') : `${monthStats.avg}%`}
                       </strong>
                     </div>
                   </>
                 ) : (
                   <EmptyState
-                    title="No attendance yet this month"
-                    message="Take today’s attendance to start building the monthly trend."
+                    title={t('home.noAttendanceThisMonthTitle')}
+                    message={t('home.noAttendanceThisMonthMessage')}
                     action={
                       <Link to="/attendance" className="btn-primary btn-sm">
-                        Take Attendance
+                        {t('home.takeAttendance')}
                       </Link>
                     }
                   />
@@ -248,16 +255,16 @@ export function HomePage() {
 
               <div className="card p-4 sm:p-5">
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-ink">Recent attendance</h2>
+                  <h2 className="text-sm font-semibold text-ink">{t('home.recentAttendance')}</h2>
                   <Link to="/report" className="text-xs font-semibold text-brand hover:underline">
-                    Full report
+                    {t('home.fullReport')}
                   </Link>
                 </div>
                 {monthStats.recent.length ? (
                   <ul className="divide-y divide-line">
                     {monthStats.recent.map((d) => {
                       const s = summarizeMarks(d.marks, ids)
-                      const label = formatDisplayDate(new Date(`${d.date}T00:00:00`))
+                      const label = formatDisplayDate(new Date(`${d.date}T00:00:00`), dateLocale)
                       return (
                         <li key={d.id}>
                           <Link
@@ -270,13 +277,16 @@ export function HomePage() {
                             </div>
                             <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
                               <span className="rounded-md bg-present/10 px-1.5 py-0.5 text-present">
-                                {s.present}P
+                                {s.present}
+                                {t('status.presentShort')}
                               </span>
                               <span className="rounded-md bg-absent/10 px-1.5 py-0.5 text-absent">
-                                {s.absent}A
+                                {s.absent}
+                                {t('status.absentShort')}
                               </span>
                               <span className="rounded-md bg-leave/10 px-1.5 py-0.5 text-leave">
-                                {s.leave}L
+                                {s.leave}
+                                {t('status.leaveShort')}
                               </span>
                             </div>
                           </Link>
@@ -286,7 +296,7 @@ export function HomePage() {
                   </ul>
                 ) : (
                   <div className="rounded-xl bg-page px-4 py-8 text-center text-sm text-ink-muted">
-                    No saved days yet.
+                    {t('home.noSavedDays')}
                   </div>
                 )}
               </div>
@@ -301,7 +311,7 @@ export function HomePage() {
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-light text-brand">
                     <Users className="h-5 w-5" />
                   </span>
-                  Manage Students
+                  {t('home.manageStudents')}
                 </span>
                 <ArrowRight className="h-4 w-4 text-ink-muted" />
               </Link>
@@ -313,7 +323,7 @@ export function HomePage() {
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0369A1]">
                     <FileBarChart2 className="h-5 w-5" />
                   </span>
-                  Monthly Report
+                  {t('home.monthlyReport')}
                 </span>
                 <ArrowRight className="h-4 w-4 text-ink-muted" />
               </Link>

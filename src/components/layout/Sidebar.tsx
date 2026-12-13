@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import { useLocale } from '../../i18n/LocaleContext'
 import { NAV_ITEMS } from '../../lib/nav'
+import { BrandLogo } from '../BrandLogo'
 
 export function Sidebar({
   collapsed,
@@ -11,48 +13,50 @@ export function Sidebar({
   onToggle: () => void
 }) {
   const { user, logout } = useAuth()
+  const { t } = useLocale()
   const initial = (user?.email?.[0] ?? 'G').toUpperCase()
-  const email = user?.email ?? 'Staff'
+  const email = user?.email ?? t('nav.staffFallback')
 
   return (
     <aside className={['sidebar', collapsed ? 'collapsed' : ''].join(' ')}>
       <div className="flex items-center gap-3 border-b border-line px-4 py-4">
-        <img
-          src="/logo.png"
-          alt=""
-          className="h-10 w-10 rounded-full bg-brand-light object-contain p-0.5"
-        />
+        <BrandLogo size="sm" alt="" />
         {!collapsed ? (
           <div className="min-w-0">
             <p className="truncate text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">
-              SGAN
+              {t('nav.brandShort')}
             </p>
-            <p className="truncate text-sm font-semibold text-ink">Attendance</p>
+            <p className="truncate text-sm font-semibold text-ink">
+              {t('nav.brandAttendance')}
+            </p>
           </div>
         ) : null}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 p-3">
-        {NAV_ITEMS.map(({ to, label, end, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            title={label}
-            className={({ isActive }) =>
-              [
-                'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition',
-                isActive
-                  ? 'bg-brand-light text-brand'
-                  : 'text-ink-muted hover:bg-page hover:text-ink',
-                collapsed ? 'justify-center px-0' : '',
-              ].join(' ')
-            }
-          >
-            <Icon className="h-5 w-5 shrink-0" />
-            {!collapsed ? <span>{label}</span> : null}
-          </NavLink>
-        ))}
+      <nav className="flex flex-1 flex-col gap-1 p-3" aria-label={t('nav.mainAria')}>
+        {NAV_ITEMS.map(({ to, labelKey, end, Icon }) => {
+          const label = t(labelKey)
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              title={label}
+              className={({ isActive }) =>
+                [
+                  'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition',
+                  isActive
+                    ? 'bg-brand-light text-brand'
+                    : 'text-ink-muted hover:bg-page hover:text-ink',
+                  collapsed ? 'justify-center px-0' : '',
+                ].join(' ')
+              }
+            >
+              <Icon className="h-5 w-5 shrink-0" />
+              {!collapsed ? <span>{label}</span> : null}
+            </NavLink>
+          )
+        })}
       </nav>
 
       <div className="border-t border-line p-3">
@@ -62,7 +66,7 @@ export function Sidebar({
               {initial}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-ink">SGAN</p>
+              <p className="truncate text-xs font-semibold text-ink">{t('nav.brandShort')}</p>
               <p className="truncate text-[0.65rem] text-ink-muted" title={email}>
                 {email}
               </p>
@@ -78,13 +82,13 @@ export function Sidebar({
             title={email}
           >
             <LogOut className="h-4 w-4" />
-            {!collapsed ? <span>Logout</span> : null}
+            {!collapsed ? <span>{t('nav.logout')}</span> : null}
           </button>
           <button
             type="button"
             className="btn-ghost btn-sm !px-2"
             onClick={onToggle}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>

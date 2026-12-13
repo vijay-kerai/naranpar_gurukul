@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
 import { friendlyError } from '../lib/errors'
 import { listStudents } from '../services/students'
 import type { Student } from '../types'
@@ -26,6 +27,7 @@ const StudentsContext = createContext<StudentsContextValue | null>(null)
 
 export function StudentsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
+  const { t } = useLocale()
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -42,11 +44,11 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
       const rows = await listStudents(true)
       setStudents(rows)
     } catch (err) {
-      setError(friendlyError(err, 'Failed to load students'))
+      setError(friendlyError(err, t, 'students.loadFailed'))
     } finally {
       if (!opts?.silent) setLoading(false)
     }
-  }, [user])
+  }, [user, t])
 
   useEffect(() => {
     void refresh()

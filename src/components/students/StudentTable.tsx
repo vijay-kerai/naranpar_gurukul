@@ -1,4 +1,5 @@
 import { CheckCircle2, Eye, MapPin, Pencil, Phone, UserX } from 'lucide-react'
+import { useLocale } from '../../i18n/LocaleContext'
 import type { Student } from '../../types'
 import { StudentActionIcon } from './StudentActionIcon'
 import { StudentAvatar } from './StudentAvatar'
@@ -17,20 +18,23 @@ export function StudentTable({
   onEdit: (student: Student) => void
   onToggleActive: (student: Student) => void
 }) {
+  const { t } = useLocale()
+  const emDash = t('common.emDash')
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
       <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-brand-light/60 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
             <tr>
-              <th className="px-3 py-3">#</th>
-              <th className="px-3 py-3">Name</th>
-              <th className="px-3 py-3">Std</th>
-              <th className="px-3 py-3">Room</th>
-              <th className="px-3 py-3">Phone</th>
-              <th className="px-3 py-3">Village</th>
-              <th className="px-3 py-3">Status</th>
-              <th className="px-3 py-3">Actions</th>
+              <th className="px-3 py-3">{t('students.colIndex')}</th>
+              <th className="px-3 py-3">{t('students.colName')}</th>
+              <th className="px-3 py-3">{t('students.colStd')}</th>
+              <th className="px-3 py-3">{t('students.colRoom')}</th>
+              <th className="px-3 py-3">{t('students.colPhone')}</th>
+              <th className="px-3 py-3">{t('students.colVillage')}</th>
+              <th className="px-3 py-3">{t('students.colStatus')}</th>
+              <th className="px-3 py-3">{t('students.colActions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -49,8 +53,8 @@ export function StudentTable({
                     <span className="font-semibold text-ink">{student.name}</span>
                   </div>
                 </td>
-                <td className="px-3 py-3 text-ink-muted">{student.standard || '—'}</td>
-                <td className="px-3 py-3 text-ink-muted">{student.roomNo || '—'}</td>
+                <td className="px-3 py-3 text-ink-muted">{student.standard || emDash}</td>
+                <td className="px-3 py-3 text-ink-muted">{student.roomNo || emDash}</td>
                 <td className="px-3 py-3">
                   <span className="inline-flex items-center gap-1.5 text-ink-muted">
                     <Phone className="h-3.5 w-3.5 shrink-0 text-brand" />
@@ -68,14 +72,22 @@ export function StudentTable({
                 </td>
                 <td className="px-3 py-3">
                   <div className="flex items-center gap-1.5">
-                    <StudentActionIcon label="View" tone="neutral" onClick={() => onView(student)}>
+                    <StudentActionIcon
+                      label={t('students.view')}
+                      tone="neutral"
+                      onClick={() => onView(student)}
+                    >
                       <Eye className="h-4 w-4" />
                     </StudentActionIcon>
-                    <StudentActionIcon label="Edit" tone="brand" onClick={() => onEdit(student)}>
+                    <StudentActionIcon
+                      label={t('students.edit')}
+                      tone="brand"
+                      onClick={() => onEdit(student)}
+                    >
                       <Pencil className="h-4 w-4" />
                     </StudentActionIcon>
                     <StudentActionIcon
-                      label={student.active ? 'Deactivate' : 'Activate'}
+                      label={student.active ? t('students.deactivate') : t('students.activate')}
                       tone="danger"
                       onClick={() => onToggleActive(student)}
                     >

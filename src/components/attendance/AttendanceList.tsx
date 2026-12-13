@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { PullToRefreshIndicator } from '../mobile/PullToRefresh'
 import { usePullToRefresh } from '../../hooks/usePullToRefresh'
 import { useVirtualList } from '../../hooks/useVirtualList'
+import { useLocale } from '../../i18n/LocaleContext'
 import type { AttendanceStatus, Student } from '../../types'
 import { AttendanceRow } from './AttendanceRow'
 
@@ -22,6 +23,7 @@ export function AttendanceList({
   onRefresh?: () => Promise<void>
   refreshDisabled?: boolean
 }) {
+  const { t } = useLocale()
   const rowHeight = isDesktop ? 68 : 68
   const resetKey = useMemo(() => students.map((s) => s.id).join('|'), [students])
 
@@ -42,13 +44,13 @@ export function AttendanceList({
     <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-white shadow-card sm:rounded-2xl">
       {isDesktop ? (
         <div className="grid shrink-0 grid-cols-[40px_48px_minmax(0,1.5fr)_72px_72px_minmax(0,1fr)_168px] gap-2 border-b border-line bg-brand-light/50 px-4 py-2.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
-          <span>#</span>
-          <span>Photo</span>
-          <span>Name</span>
-          <span>Std</span>
-          <span>Room</span>
-          <span>Village</span>
-          <span>Status</span>
+          <span>{t('attendance.colIndex')}</span>
+          <span>{t('attendance.colPhoto')}</span>
+          <span>{t('attendance.colName')}</span>
+          <span>{t('attendance.colStd')}</span>
+          <span>{t('attendance.colRoom')}</span>
+          <span>{t('attendance.colVillage')}</span>
+          <span>{t('attendance.colStatus')}</span>
         </div>
       ) : null}
 

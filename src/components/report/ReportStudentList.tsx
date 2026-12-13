@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 import { useVirtualList } from '../../hooks/useVirtualList'
 import type { StudentReportRow } from '../../lib/attendanceStats'
 import { StudentAvatar } from '../students/StudentAvatar'
@@ -26,6 +27,7 @@ export function ReportStudentList({
   resetKey: string
   onSelect: (row: StudentReportRow) => void
 }) {
+  const { t } = useLocale()
   const rowHeight = 68
   const { parentRef, totalHeight, virtualItems, onScroll } = useVirtualList(
     rows,
@@ -37,7 +39,7 @@ export function ReportStudentList({
   if (!rows.length) {
     return (
       <div className="px-4 py-10 text-center text-sm text-ink-muted">
-        No students match this search.
+        {t('report.noMatchSearch')}
       </div>
     )
   }
@@ -75,11 +77,13 @@ export function ReportStudentList({
               </div>
               <p className="truncate text-[0.7rem] text-ink-muted">
                 {[
-                  row.standard ? `Std ${row.standard}` : null,
-                  row.roomNo ? `Room ${row.roomNo}` : null,
-                  `${row.present}P`,
-                  `${row.absent}A`,
-                  `${row.leave}L`,
+                  row.standard
+                    ? t('students.cardStd', { standard: row.standard })
+                    : null,
+                  row.roomNo ? t('students.cardRm', { room: row.roomNo }) : null,
+                  `${row.present}${t('status.presentShort')}`,
+                  `${row.absent}${t('status.absentShort')}`,
+                  `${row.leave}${t('status.leaveShort')}`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

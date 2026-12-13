@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { useLocale } from '../../i18n/LocaleContext'
 import { CompactSelect } from '../../ui/CompactSelect'
 import { Select } from '../../ui/Select'
 
@@ -32,9 +33,11 @@ export function StudentFiltersBar({
   showVillage = false,
   showActive = false,
   hideSearch = false,
-  searchPlaceholder = 'Name, standard, room, village…',
+  searchPlaceholder,
   className = '',
 }: StudentFiltersBarProps) {
+  const { t } = useLocale()
+  const placeholder = searchPlaceholder ?? t('students.searchPlaceholder')
   const filterCols = 2 + (showVillage ? 1 : 0) + (showActive ? 1 : 0)
   const mobileCols =
     filterCols >= 4 ? 'grid-cols-2' : filterCols === 3 ? 'grid-cols-3' : 'grid-cols-2'
@@ -56,55 +59,55 @@ export function StudentFiltersBar({
           <span className="relative block">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
             <input
-              aria-label="Search"
+              aria-label={t('students.searchAria')}
               className="input !rounded-lg !py-1.5 !pl-7 !pr-2 !text-xs"
               value={value.query}
-              placeholder={searchPlaceholder}
+              placeholder={placeholder}
               onChange={(e) => onChange({ query: e.target.value })}
             />
           </span>
         ) : null}
         <div className={`grid gap-1 ${mobileCols}`}>
           <CompactSelect
-            label="Standard"
+            label={t('students.filterStandard')}
             value={value.standard}
             onChange={(e) => onChange({ standard: e.target.value })}
             options={[
-              { value: 'all', label: 'Std' },
+              { value: 'all', label: t('students.filterStd') },
               ...standards.map((s) => ({ value: s, label: s })),
             ]}
           />
           <CompactSelect
-            label="Room"
+            label={t('students.filterRoom')}
             value={value.room}
             onChange={(e) => onChange({ room: e.target.value })}
             options={[
-              { value: 'all', label: 'Room' },
+              { value: 'all', label: t('students.filterRoomShort') },
               ...rooms.map((r) => ({ value: r, label: r })),
             ]}
           />
           {showVillage ? (
             <CompactSelect
-              label="Village"
+              label={t('students.filterVillage')}
               value={value.village ?? 'all'}
               onChange={(e) => onChange({ village: e.target.value })}
               options={[
-                { value: 'all', label: 'Village' },
+                { value: 'all', label: t('students.filterVillageShort') },
                 ...villages.map((v) => ({ value: v, label: v })),
               ]}
             />
           ) : null}
           {showActive ? (
             <CompactSelect
-              label="Status"
+              label={t('students.filterStatus')}
               value={value.active ?? 'all'}
               onChange={(e) =>
                 onChange({ active: e.target.value as 'all' | 'active' | 'inactive' })
               }
               options={[
-                { value: 'all', label: 'Status' },
-                { value: 'active', label: 'Active' },
-                { value: 'inactive', label: 'Inactive' },
+                { value: 'all', label: t('students.filterStatusShort') },
+                { value: 'active', label: t('students.filterActive') },
+                { value: 'inactive', label: t('students.filterInactive') },
               ]}
             />
           ) : null}
@@ -114,58 +117,58 @@ export function StudentFiltersBar({
       <div className={['hidden gap-2 sm:grid', desktopCols].join(' ')}>
         {!hideSearch ? (
           <label className="relative block sm:col-span-2 xl:col-span-1">
-            <span className="label">Search</span>
+            <span className="label">{t('students.searchAria')}</span>
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
               <input
                 className="input pl-9"
                 value={value.query}
-                placeholder={searchPlaceholder}
+                placeholder={placeholder}
                 onChange={(e) => onChange({ query: e.target.value })}
               />
             </span>
           </label>
         ) : null}
         <Select
-          label="Standard"
+          label={t('students.filterStandard')}
           value={value.standard}
           onChange={(e) => onChange({ standard: e.target.value })}
           options={[
-            { value: 'all', label: 'All standards' },
+            { value: 'all', label: t('students.allStandards') },
             ...standards.map((s) => ({ value: s, label: s })),
           ]}
         />
         <Select
-          label="Room"
+          label={t('students.filterRoom')}
           value={value.room}
           onChange={(e) => onChange({ room: e.target.value })}
           options={[
-            { value: 'all', label: 'All rooms' },
+            { value: 'all', label: t('students.allRooms') },
             ...rooms.map((r) => ({ value: r, label: r })),
           ]}
         />
         {showVillage ? (
           <Select
-            label="Village"
+            label={t('students.filterVillage')}
             value={value.village ?? 'all'}
             onChange={(e) => onChange({ village: e.target.value })}
             options={[
-              { value: 'all', label: 'All villages' },
+              { value: 'all', label: t('students.allVillages') },
               ...villages.map((v) => ({ value: v, label: v })),
             ]}
           />
         ) : null}
         {showActive ? (
           <Select
-            label="Status"
+            label={t('students.filterStatus')}
             value={value.active ?? 'all'}
             onChange={(e) =>
               onChange({ active: e.target.value as 'all' | 'active' | 'inactive' })
             }
             options={[
-              { value: 'all', label: 'All statuses' },
-              { value: 'active', label: 'Active only' },
-              { value: 'inactive', label: 'Inactive only' },
+              { value: 'all', label: t('students.allStatuses') },
+              { value: 'active', label: t('students.activeOnly') },
+              { value: 'inactive', label: t('students.inactiveOnly') },
             ]}
           />
         ) : null}

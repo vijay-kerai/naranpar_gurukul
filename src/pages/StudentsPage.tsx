@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { PullToRefresh } from '../components/mobile/PullToRefresh'
 import { StudentAvatar } from '../components/students/StudentAvatar'
 import { StudentCards } from '../components/students/StudentCards'
@@ -38,6 +39,7 @@ import {
   type ImportPreviewRow,
 } from '../services/excel'
 import { whatsappShareUrl } from '../lib/phone'
+import { useLocale } from '../i18n/LocaleContext'
 import { Button } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
@@ -57,6 +59,8 @@ export function StudentsPage() {
     patchStudent,
   } = useStudentsContext()
   const { toast } = useToast()
+  const { t } = useLocale()
+  const emDash = t('common.emDash')
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [query, setQuery] = useState('')
@@ -164,7 +168,7 @@ export function StudentsPage() {
           photoUrl: photoUrl || undefined,
           updatedAt: Date.now(),
         })
-        toast('Student updated', 'success')
+        toast(t('students.updatedToast'), 'success')
       } else {
         const id = await createStudent(next)
         upsertStudent({
@@ -175,12 +179,12 @@ export function StudentsPage() {
           createdAt: Date.now(),
           updatedAt: Date.now(),
         })
-        toast('Student added', 'success')
+        toast(t('students.addedToast'), 'success')
       }
       setFormOpen(false)
       setEditing(null)
     } catch (err) {
-      toast(friendlyError(err, 'Could not save student'), 'error')
+      toast(friendlyError(err, t, 'students.saveError'), 'error')
     } finally {
       setSubmitting(false)
     }
@@ -191,7 +195,7 @@ export function StudentsPage() {
       const rows = annotateImportDuplicates(await parseStudentsExcel(file), students)
       setImportRows(rows)
     } catch (err) {
-      toast(friendlyError(err, 'Could not read Excel'), 'error')
+      toast(friendlyError(err, t, 'students.readExcelError'), 'error')
     }
   }
 
@@ -199,7 +203,7 @@ export function StudentsPage() {
     if (!importRows || importing) return
     const valid = importRows.filter((r) => r.errors.length === 0).map((r) => r.data)
     if (!valid.length) {
-      toast('No valid rows to import', 'error')
+      toast(t('students.noValidImport'), 'error')
       return
     }
     setImporting(true)
@@ -207,9 +211,9 @@ export function StudentsPage() {
       const count = await bulkCreateStudents(valid)
       await refresh()
       setImportRows(null)
-      toast(`Imported ${count} students`, 'success')
+      toast(t('students.importedToast', { count }), 'success')
     } catch (err) {
-      toast(friendlyError(err, 'Import failed'), 'error')
+      toast(friendlyError(err, t, 'students.importFailed'), 'error')
     } finally {
       setImporting(false)
     }
@@ -239,22 +243,23 @@ export function StudentsPage() {
         <div className="shrink-0 px-2.5 pt-1.5 sm:px-5 sm:pt-3 lg:px-6 lg:pt-5">
           <div className="mb-1.5 flex items-center justify-between gap-2 sm:mb-3 sm:items-start sm:gap-3">
             <div className="flex min-w-0 flex-1 items-baseline gap-2 sm:block">
-              <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">Students</h1>
+              <h1 className="text-base font-bold tracking-tight text-ink sm:text-2xl">{t('students.title')}</h1>
               <p className="hidden text-sm text-ink-muted sm:mt-0.5 sm:block">
-                Manage all students, add new students or import from Excel.
+                {t('students.subtitle')}
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <LanguageSwitcher compact />
               <Button size="sm" onClick={openAdd}>
                 <Plus className="h-4 w-4" />
-                <span className="sm:hidden">Add</span>
-                <span className="hidden sm:inline">Add Student</span>
+                <span className="sm:hidden">{t('students.addShort')}</span>
+                <span className="hidden sm:inline">{t('students.add')}</span>
               </Button>
               <div className="relative lg:hidden">
                 <Button
                   variant="secondary"
                   size="sm"
-                  aria-label="More actions"
+                  aria-label={t('students.moreActionsAria')}
                   aria-expanded={menuOpen}
                   onClick={(e) => {
                     e.stopPropagation()
@@ -276,7 +281,7 @@ export function StudentsPage() {
                         setMenuOpen(false)
                       }}
                     >
-                      <Upload className="h-4 w-4" /> Import Excel
+                      <Upload className="h-4 w-4" /> {t('students.importExcel')}
                     </button>
                     <button
                       type="button"
@@ -286,7 +291,7 @@ export function StudentsPage() {
                         setMenuOpen(false)
                       }}
                     >
-                      <Download className="h-4 w-4" /> Template
+                      <Download className="h-4 w-4" /> {t('students.template')}
                     </button>
                     <button
                       type="button"
@@ -297,17 +302,17 @@ export function StudentsPage() {
                         setMenuOpen(false)
                       }}
                     >
-                      <FileSpreadsheet className="h-4 w-4" /> Export
+                      <FileSpreadsheet className="h-4 w-4" /> {t('students.export')}
                     </button>
                   </div>
                 ) : null}
               </div>
               <div className="hidden gap-2 lg:flex">
                 <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
-                  <Upload className="h-4 w-4" /> Import Excel
+                  <Upload className="h-4 w-4" /> {t('students.importExcel')}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => downloadSampleTemplate()}>
-                  <Download className="h-4 w-4" /> Template
+                  <Download className="h-4 w-4" /> {t('students.template')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -315,7 +320,7 @@ export function StudentsPage() {
                   disabled={!activeStudents.length}
                   onClick={() => exportStudentsToExcel(activeStudents)}
                 >
-                  <FileSpreadsheet className="h-4 w-4" /> Export
+                  <FileSpreadsheet className="h-4 w-4" /> {t('students.export')}
                 </Button>
               </div>
             </div>
@@ -324,39 +329,39 @@ export function StudentsPage() {
           {/* Mobile: one-line counts; desktop: tiles */}
           <div className="mb-1.5 flex items-center gap-1.5 text-[0.65rem] font-bold tabular-nums sm:hidden">
             <span className="rounded-full bg-[#E0F2FE] px-1.5 py-0.5 text-[#0369A1]">
-              {students.length} tot
+              {t('students.mobileTot', { count: students.length })}
             </span>
             <span className="rounded-full bg-present/10 px-1.5 py-0.5 text-present">
-              {activeStudents.length} act
+              {t('students.mobileAct', { count: activeStudents.length })}
             </span>
             <span className="rounded-full bg-absent/10 px-1.5 py-0.5 text-absent">
-              {inactiveCount} inact
+              {t('students.mobileInact', { count: inactiveCount })}
             </span>
             <span className="rounded-full bg-brand-light px-1.5 py-0.5 text-brand">
-              +{todayAdded} today
+              {t('students.mobileToday', { count: todayAdded })}
             </span>
           </div>
           <div className="mb-3 hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
             <StatTile
-              label="Total"
+              label={t('students.statTotal')}
               value={students.length}
               icon={<Users className="h-4 w-4" />}
               tone="sky"
             />
             <StatTile
-              label="Active"
+              label={t('students.statActive')}
               value={activeStudents.length}
               icon={<CheckCircle2 className="h-4 w-4" />}
               tone="present"
             />
             <StatTile
-              label="Inactive"
+              label={t('students.statInactive')}
               value={inactiveCount}
               icon={<PauseCircle className="h-4 w-4" />}
               tone="absent"
             />
             <StatTile
-              label="Today"
+              label={t('students.statToday')}
               value={todayAdded}
               icon={<UserPlus className="h-4 w-4" />}
               tone="brand"
@@ -378,7 +383,7 @@ export function StudentsPage() {
               villages={villages}
               showVillage
               showActive
-              searchPlaceholder="Search by name, phone, village…"
+              
             />
           </div>
         </div>
@@ -394,14 +399,14 @@ export function StudentsPage() {
           ) : students.length === 0 ? (
             <div className="card p-4">
               <EmptyState
-                title="No students yet"
-                message="Add a student or import from Excel."
-                action={<Button onClick={openAdd}>Add Student</Button>}
+                title={t('students.noStudentsTitle')}
+                message={t('students.noStudentsMessage')}
+                action={<Button onClick={openAdd}>{t('students.add')}</Button>}
               />
             </div>
           ) : filtered.length === 0 ? (
             <div className="card p-4">
-              <EmptyState title="No matches" message="Try changing search or filters." />
+              <EmptyState title={t('students.noMatchesTitle')} message={t('students.noMatchesMessage')} />
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -439,24 +444,23 @@ export function StudentsPage() {
               <div className="mt-1.5 flex shrink-0 items-center justify-between gap-2 border-t border-line bg-page py-1.5 sm:mt-3 sm:py-2">
                 <p className="truncate text-[0.7rem] text-ink-muted sm:text-sm">
                   <strong className="text-ink">
-                    {rangeStart}–{rangeEnd}
+                    {t('students.rangeOf', {
+                      from: rangeStart,
+                      to: rangeEnd,
+                      count: filtered.length,
+                    })}
                   </strong>
-                  <span className="sm:hidden"> / {filtered.length}</span>
-                  <span className="hidden sm:inline">
-                    {' '}
-                    of <strong className="text-ink">{filtered.length}</strong> students
-                  </span>
                 </p>
                 <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                   <select
-                    aria-label="Rows per page"
+                    aria-label={t('students.rowsPerPageAria')}
                     className="input !w-auto !min-w-0 !rounded-lg !px-1.5 !py-1 !text-[0.7rem] sm:!px-2 sm:!py-1.5 sm:!text-sm"
                     value={String(pageSize)}
                     onChange={(e) => setPageSize(Number(e.target.value))}
                   >
                     {PAGE_SIZES.map((n) => (
                       <option key={n} value={n}>
-                        {n}/pg
+                        {t('students.perPage', { n })}
                       </option>
                     ))}
                   </select>
@@ -467,7 +471,7 @@ export function StudentsPage() {
                     disabled={safePage === 0}
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                   >
-                    Prev
+                    {t('students.prev')}
                   </Button>
                   <span className="min-w-[3rem] text-center text-[0.7rem] font-semibold text-ink-muted sm:min-w-[4.5rem] sm:text-xs">
                     {safePage + 1}/{pageCount}
@@ -479,7 +483,7 @@ export function StudentsPage() {
                     disabled={safePage >= pageCount - 1}
                     onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
                   >
-                    Next
+                    {t('students.next')}
                   </Button>
                 </div>
               </div>
@@ -499,33 +503,33 @@ export function StudentsPage() {
         onSubmit={(data, photo) => void handleSave(data, photo)}
       />
 
-      <Modal open={Boolean(viewing)} title="Student details" onClose={() => setViewing(null)}>
+      <Modal open={Boolean(viewing)} title={t('students.detailsTitle')} onClose={() => setViewing(null)}>
         {viewing ? (
           <div className="space-y-2 text-sm">
             <div className="mb-3 flex justify-center">
               <StudentAvatar name={viewing.name} photoUrl={viewing.photoUrl} size="xl" preview />
             </div>
-            <Detail label="Name" value={viewing.name} />
-            <Detail label="Standard" value={viewing.standard || '—'} />
-            <Detail label="Room" value={viewing.roomNo || '—'} />
+            <Detail label={t('students.detailName')} value={viewing.name} />
+            <Detail label={t('students.detailStandard')} value={viewing.standard || emDash} />
+            <Detail label={t('students.detailRoom')} value={viewing.roomNo || emDash} />
             <Detail
-              label="Parent"
+              label={t('students.detailParent')}
               value={
                 viewing.parentName
                   ? `${viewing.parentName}${viewing.parentRelation ? ` (${viewing.parentRelation})` : ''}`
-                  : '—'
+                  : emDash
               }
             />
-            <Detail label="Phone" value={viewing.parentPhone} />
-            <Detail label="Village" value={viewing.village} />
-            <Detail label="Status" value={viewing.active ? 'Active' : 'Inactive'} />
+            <Detail label={t('students.detailPhone')} value={viewing.parentPhone} />
+            <Detail label={t('students.detailVillage')} value={viewing.village} />
+            <Detail label={t('students.detailStatus')} value={viewing.active ? t('status.active') : t('status.inactive')} />
             <div className="mt-3 flex gap-2">
               <Button
                 variant="secondary"
                 className="flex-1"
                 onClick={() => {
                   const lines = [
-                    `SGAN — ${viewing.name}`,
+                    `SGN — ${viewing.name}`,
                     viewing.standard ? `Std ${viewing.standard}` : null,
                     viewing.roomNo ? `Room ${viewing.roomNo}` : null,
                     viewing.village ? `Village ${viewing.village}` : null,
@@ -536,10 +540,10 @@ export function StudentsPage() {
                   )
                 }}
               >
-                WhatsApp
+                {t('students.whatsapp')}
               </Button>
               <Button className="flex-1" onClick={() => openEdit(viewing)}>
-                Edit
+                {t('students.edit')}
               </Button>
             </div>
           </div>
@@ -555,8 +559,8 @@ export function StudentsPage() {
 
       <ConfirmDialog
         open={Boolean(deactivateTarget)}
-        title={deactivateTarget?.active ? 'Deactivate student?' : 'Activate student?'}
-        confirmLabel={deactivateTarget?.active ? 'Deactivate' : 'Activate'}
+        title={deactivateTarget?.active ? t('students.deactivateTitle') : t('students.activateTitle')}
+        confirmLabel={deactivateTarget?.active ? t('students.deactivate') : t('students.activate')}
         danger={Boolean(deactivateTarget?.active)}
         onClose={() => setDeactivateTarget(null)}
         onConfirm={() => {
@@ -567,20 +571,21 @@ export function StudentsPage() {
               await setStudentActive(deactivateTarget.id, nextActive)
               patchStudent(deactivateTarget.id, { active: nextActive })
               toast(
-                deactivateTarget.active ? 'Student deactivated' : 'Student activated',
+                deactivateTarget.active ? t('students.deactivatedToast') : t('students.activatedToast'),
                 'success',
               )
               setDeactivateTarget(null)
             } catch (err) {
-              toast(friendlyError(err, 'Update failed'), 'error')
+              toast(friendlyError(err, t, 'students.updateFailed'), 'error')
             }
           })()
         }}
       >
         {deactivateTarget ? (
           <p>
-            {deactivateTarget.active ? 'Deactivate' : 'Activate'}{' '}
-            <strong>{deactivateTarget.name}</strong>?
+            {deactivateTarget.active
+              ? t('students.deactivateConfirm', { name: deactivateTarget.name })
+              : t('students.activateConfirm', { name: deactivateTarget.name })}
           </p>
         ) : null}
       </ConfirmDialog>

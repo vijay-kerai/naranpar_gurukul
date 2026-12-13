@@ -1,6 +1,7 @@
 import { MapPin, MoreVertical, Phone } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocale } from '../../i18n/LocaleContext'
 import type { Student } from '../../types'
 import { StudentAvatar } from './StudentAvatar'
 import { StudentStatusPill } from './StudentStatusPill'
@@ -24,6 +25,7 @@ export function StudentCards({
   onEdit: (student: Student) => void
   onToggleActive: (student: Student) => void
 }) {
+  const { t } = useLocale()
   const buttonRefs = useRef(new Map<string, HTMLButtonElement | null>())
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null)
 
@@ -54,7 +56,6 @@ export function StudentCards({
     const close = () => onRowMenuToggle(rowMenuId)
     const onScroll = () => onRowMenuToggle(rowMenuId)
     window.addEventListener('resize', close)
-    // Close on any scroll so the fixed menu does not float off the row
     window.addEventListener('scroll', onScroll, true)
     return () => {
       window.removeEventListener('resize', close)
@@ -76,24 +77,33 @@ export function StudentCards({
             >
               <StudentAvatar name={student.name} photoUrl={student.photoUrl} size="md" preview />
               <span className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">
-                <span className="mr-1 text-ink-muted">{rangeStart + idx}.</span>
-                {student.name}
-              </p>
-              <p className="truncate text-[0.7rem] text-ink-muted">
-                {[
-                  student.standard ? `Std ${student.standard}` : null,
-                  student.roomNo ? `Rm ${student.roomNo}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || 'No std/room'}
-                <span className="mx-1 text-line">·</span>
-                <Phone className="mr-0.5 inline h-3 w-3" />
-                {student.parentPhone}
-                <span className="mx-1 text-line">·</span>
-                <MapPin className="mr-0.5 inline h-3 w-3" />
-                {student.village}
-              </p>
+                <p className="truncate text-sm font-semibold text-ink">
+                  <span className="mr-1 text-ink-muted">{rangeStart + idx}.</span>
+                  {student.name}
+                </p>
+                <p className="truncate text-[0.7rem] text-ink-muted">
+                  {[
+                    student.standard
+                      ? t('students.cardStd', { standard: student.standard })
+                      : null,
+                    student.roomNo ? t('students.cardRm', { room: student.roomNo }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || t('students.noStdRoom')}
+                </p>
+                <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[0.7rem] text-ink-muted">
+                  <span className="inline-flex min-w-0 items-center gap-0.5">
+                    <Phone className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="truncate">{student.parentPhone}</span>
+                  </span>
+                  <span className="text-line" aria-hidden>
+                    ·
+                  </span>
+                  <span className="inline-flex min-w-0 items-center gap-0.5">
+                    <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="truncate">{student.village}</span>
+                  </span>
+                </p>
               </span>
             </button>
             <div className="flex shrink-0 items-center gap-1">
@@ -104,7 +114,7 @@ export function StudentCards({
                   buttonRefs.current.set(student.id, el)
                 }}
                 className="btn-ghost btn-sm !min-h-8 !px-1.5"
-                aria-label="Actions"
+                aria-label={t('students.actionsAria')}
                 aria-expanded={rowMenuId === student.id}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -130,21 +140,21 @@ export function StudentCards({
                 className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-page"
                 onClick={() => onView(openStudent)}
               >
-                View
+                {t('students.view')}
               </button>
               <button
                 type="button"
                 className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-page"
                 onClick={() => onEdit(openStudent)}
               >
-                Edit
+                {t('students.edit')}
               </button>
               <button
                 type="button"
                 className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-page"
                 onClick={() => onToggleActive(openStudent)}
               >
-                {openStudent.active ? 'Deactivate' : 'Activate'}
+                {openStudent.active ? t('students.deactivate') : t('students.activate')}
               </button>
             </div>,
             document.body,

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 export function PageHeader({
   title,
@@ -17,9 +18,10 @@ export function PageHeader({
           <p className="truncate text-xs text-ink-muted sm:mt-0.5 sm:text-sm">{subtitle}</p>
         ) : null}
       </div>
-      {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">{actions}</div>
-      ) : null}
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+        <LanguageSwitcher compact />
+        {actions}
+      </div>
     </div>
   )
 }

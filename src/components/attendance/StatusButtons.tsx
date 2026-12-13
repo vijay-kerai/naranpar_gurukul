@@ -1,10 +1,13 @@
 import { Check, Clock, X } from 'lucide-react'
+import { useLocale } from '../../i18n/LocaleContext'
+import type { MessageKey } from '../../i18n/locales/en'
 import type { AttendanceStatus } from '../../types'
 
 const options: {
   status: AttendanceStatus
-  label: string
-  short: string
+  labelKey: MessageKey
+  shortKey: MessageKey
+  selectedKey: MessageKey
   Icon: typeof Check
   idle: string
   active: string
@@ -12,8 +15,9 @@ const options: {
 }[] = [
   {
     status: 'P',
-    label: 'Present',
-    short: 'P',
+    labelKey: 'status.presentAria',
+    shortKey: 'status.presentShort',
+    selectedKey: 'status.presentAriaSelected',
     Icon: Check,
     idle: 'border-present/30 bg-white text-present/70 hover:bg-present/10 hover:text-present',
     active: 'border-present bg-present text-white shadow-md',
@@ -21,8 +25,9 @@ const options: {
   },
   {
     status: 'A',
-    label: 'Absent',
-    short: 'A',
+    labelKey: 'status.absentAria',
+    shortKey: 'status.absentShort',
+    selectedKey: 'status.absentAriaSelected',
     Icon: X,
     idle: 'border-absent/30 bg-white text-absent/70 hover:bg-absent/10 hover:text-absent',
     active: 'border-absent bg-absent text-white shadow-md',
@@ -30,8 +35,9 @@ const options: {
   },
   {
     status: 'L',
-    label: 'Leave',
-    short: 'L',
+    labelKey: 'status.leaveAria',
+    shortKey: 'status.leaveShort',
+    selectedKey: 'status.leaveAriaSelected',
     Icon: Clock,
     idle: 'border-leave/30 bg-white text-leave/70 hover:bg-leave/10 hover:text-leave',
     active: 'border-leave bg-leave text-white shadow-md',
@@ -50,17 +56,20 @@ export function StatusButtons({
   compact?: boolean
   disabled?: boolean
 }) {
+  const { t } = useLocale()
+
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Attendance status">
+    <div className="flex items-center gap-1" role="group" aria-label={t('status.groupAria')}>
       {options.map((opt) => {
         const selected = value === opt.status
         const Icon = opt.Icon
+        const label = t(opt.labelKey)
         return (
           <button
             key={opt.status}
             type="button"
-            title={selected ? `${opt.label} (selected)` : opt.label}
-            aria-label={selected ? `${opt.label}, selected` : opt.label}
+            title={selected ? t(opt.selectedKey) : label}
+            aria-label={selected ? t(opt.selectedKey) : label}
             aria-pressed={selected}
             disabled={disabled}
             onClick={(e) => {
@@ -84,7 +93,7 @@ export function StatusButtons({
             />
             {!compact ? (
               <span aria-hidden className={!selected ? 'hidden xl:inline' : ''}>
-                {opt.short}
+                {t(opt.shortKey)}
               </span>
             ) : null}
             {selected && !compact ? (

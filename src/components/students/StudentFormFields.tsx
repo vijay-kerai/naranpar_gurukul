@@ -1,8 +1,9 @@
-import { Camera, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
+import type { MessageKey } from '../../i18n/locales/en'
 import { normalizeIndiaPhone, phoneValidationError } from '../../lib/phone'
 import { REQUIRED_STUDENT_FIELDS, type Student, type StudentInput } from '../../types'
-import { StudentAvatar } from './StudentAvatar'
+import { StudentPhotoPicker } from './StudentPhotoPicker'
 import { Button } from '../../ui/Button'
 import { Input } from '../../ui/Input'
 
@@ -40,7 +41,7 @@ export function StudentFormFields({
   ) => Promise<void> | void
   onCancel: () => void
 }) {
-  const fileRef = useRef<HTMLInputElement>(null)
+  const { t } = useLocale()
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [removePhoto, setRemovePhoto] = useState(false)
@@ -81,20 +82,24 @@ export function StudentFormFields({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const labels: Record<(typeof REQUIRED_STUDENT_FIELDS)[number], string> = {
-      name: 'full name',
-      parentPhone: 'phone number',
-      village: 'village',
+    const fieldKeys: Record<(typeof REQUIRED_STUDENT_FIELDS)[number], MessageKey> = {
+      name: 'students.formFieldFullName',
+      parentPhone: 'students.formFieldPhone',
+      village: 'students.formFieldVillage',
     }
     for (const field of REQUIRED_STUDENT_FIELDS) {
       if (!String(form[field] ?? '').trim()) {
-        setError(`Please fill ${labels[field]}`)
+        setError(t('students.formPleaseFill', { field: t(fieldKeys[field]) }))
         return
       }
     }
     const phoneErr = phoneValidationError(form.parentPhone)
     if (phoneErr) {
-      setError(phoneErr)
+      setError(
+        phoneErr === 'Missing phone'
+          ? t('errors.missingPhone')
+          : t('errors.invalidPhone'),
+      )
       return
     }
     const phone = normalizeIndiaPhone(form.parentPhone)!
@@ -103,7 +108,7 @@ export function StudentFormFields({
     if (altRaw) {
       const alt = normalizeIndiaPhone(altRaw)
       if (!alt) {
-        setError('Invalid alternate phone (need 10-digit mobile)')
+        setError(t('students.formInvalidAltPhone'))
         return
       }
       parentPhoneAlt = alt
@@ -132,141 +137,125 @@ export function StudentFormFields({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <section className="flex items-center gap-4">
-        <button
-          type="button"
-          className="relative shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          onClick={() => fileRef.current?.click()}
-          aria-label="Add student photo"
-        >
-          <StudentAvatar
-            name={form.name || 'Student'}
-            photoUrl={photoPreview || (!removePhoto ? form.photoUrl : '') || null}
-            size="xl"
-          />
-          <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-white bg-brand text-white shadow">
-            <Camera className="h-3.5 w-3.5" />
-          </span>
-        </button>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-ink">Photo</p>
-          <p className="mt-0.5 text-xs text-ink-muted">Optional · clear face photo for identification (saved free)</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
-              Choose
-            </Button>
-            {(photoPreview || (form.photoUrl && !removePhoto)) ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  if (photoPreview?.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
-                  setPhotoFile(null)
-                  setPhotoPreview(null)
-                  setRemovePhoto(true)
-                  if (fileRef.current) fileRef.current.value = ''
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Remove
-              </Button>
-            ) : null}
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (!file) return
-              if (photoPreview?.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
-              setPhotoFile(file)
-              setPhotoPreview(URL.createObjectURL(file))
-              setRemovePhoto(false)
-            }}
-          />
-        </div>
-      </section>
+      <StudentPhotoPicker
+        name={form.name}
+        existingUrl={form.photoUrl}
+        photoPreview={photoPreview}
+        removePhoto={removePhoto}
+        onPickFile={(file) => {
+          if (photoPreview?.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
+          setPhotoFile(file)
+          setPhotoPreview(URL.createObjectURL(file))
+          setRemovePhoto(false)
+        }}
+        onRemove={() => {
+          if (photoPreview?.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
+          setPhotoFile(null)
+          setPhotoPreview(null)
+          setRemovePhoto(true)
+        }}
+      />
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-ink">Student</h3>
-        <Input label="Full name *" value={form.name} onChange={(e) => set('name', e.target.value)} />
+        <h3 className="text-sm font-semibold text-ink">{t('students.formSectionStudent')}</h3>
+        <Input
+          label={t('students.formFullName')}
+          value={form.name}
+          onChange={(e) => set('name', e.target.value)}
+        />
         <div className="grid grid-cols-2 gap-3">
           <Input
-            label="Standard"
+            label={t('students.formStandard')}
             value={form.standard}
-            placeholder="e.g. 6 or 7-A"
+            placeholder={t('students.formStandardPlaceholder')}
             onChange={(e) => set('standard', e.target.value)}
           />
-          <Input label="Room no" value={form.roomNo} onChange={(e) => set('roomNo', e.target.value)} />
+          <Input
+            label={t('students.formRoomNo')}
+            value={form.roomNo}
+            onChange={(e) => set('roomNo', e.target.value)}
+          />
         </div>
-        <Input label="Roll no" value={form.rollNo ?? ''} onChange={(e) => set('rollNo', e.target.value)} />
+        <Input
+          label={t('students.formRollNo')}
+          value={form.rollNo ?? ''}
+          onChange={(e) => set('rollNo', e.target.value)}
+        />
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-ink">Parent / Guardian</h3>
+        <h3 className="text-sm font-semibold text-ink">{t('students.formSectionParent')}</h3>
         <Input
-          label="Parent name"
+          label={t('students.formParentName')}
           value={form.parentName}
           onChange={(e) => set('parentName', e.target.value)}
         />
         <label className="block">
-          <span className="label">Relation</span>
+          <span className="label">{t('students.formRelation')}</span>
           <select
             className="input"
             value={form.parentRelation}
             onChange={(e) => set('parentRelation', e.target.value)}
           >
-            <option value="">Select</option>
-            <option value="Father">Father</option>
-            <option value="Mother">Mother</option>
-            <option value="Guardian">Guardian</option>
+            <option value="">{t('students.formRelationSelect')}</option>
+            <option value="Father">{t('students.formRelationFather')}</option>
+            <option value="Mother">{t('students.formRelationMother')}</option>
+            <option value="Guardian">{t('students.formRelationGuardian')}</option>
           </select>
         </label>
         <Input
-          label="Parent phone *"
+          label={t('students.formParentPhone')}
           value={form.parentPhone}
           inputMode="tel"
           onChange={(e) => set('parentPhone', e.target.value)}
         />
         <Input
-          label="Alternate phone"
+          label={t('students.formAlternatePhone')}
           value={form.parentPhoneAlt ?? ''}
           inputMode="tel"
           onChange={(e) => set('parentPhoneAlt', e.target.value)}
         />
         <Input
-          label="Occupation"
+          label={t('students.formOccupation')}
           value={form.parentOccupation ?? ''}
           onChange={(e) => set('parentOccupation', e.target.value)}
         />
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-ink">Address</h3>
-        <Input label="Village *" value={form.village} onChange={(e) => set('village', e.target.value)} />
+        <h3 className="text-sm font-semibold text-ink">{t('students.formSectionAddress')}</h3>
+        <Input
+          label={t('students.formVillage')}
+          value={form.village}
+          onChange={(e) => set('village', e.target.value)}
+        />
         <div className="grid grid-cols-2 gap-3">
-          <Input label="Taluka" value={form.taluka ?? ''} onChange={(e) => set('taluka', e.target.value)} />
           <Input
-            label="District"
+            label={t('students.formTaluka')}
+            value={form.taluka ?? ''}
+            onChange={(e) => set('taluka', e.target.value)}
+          />
+          <Input
+            label={t('students.formDistrict')}
             value={form.district ?? ''}
             onChange={(e) => set('district', e.target.value)}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Input label="State" value={form.state ?? ''} onChange={(e) => set('state', e.target.value)} />
           <Input
-            label="Pincode"
+            label={t('students.formState')}
+            value={form.state ?? ''}
+            onChange={(e) => set('state', e.target.value)}
+          />
+          <Input
+            label={t('students.formPincode')}
             value={form.pincode ?? ''}
             inputMode="numeric"
             onChange={(e) => set('pincode', e.target.value)}
           />
         </div>
         <label className="block">
-          <span className="label">Address note</span>
+          <span className="label">{t('students.formAddressNote')}</span>
           <textarea
             className="input min-h-20"
             value={form.addressNote ?? ''}
@@ -279,18 +268,24 @@ export function StudentFormFields({
             checked={form.active !== false}
             onChange={(e) => set('active', e.target.checked)}
           />
-          Active student
+          {t('students.formActiveStudent')}
         </label>
       </section>
 
       {error ? <p className="text-sm font-medium text-absent">{error}</p> : null}
 
       <div className="sticky bottom-0 flex gap-2 border-t border-line bg-white pt-3">
-        <Button type="button" variant="secondary" className="flex-1" onClick={onCancel} disabled={submitting}>
-          Cancel
+        <Button
+          type="button"
+          variant="secondary"
+          className="flex-1"
+          onClick={onCancel}
+          disabled={submitting}
+        >
+          {t('students.formCancel')}
         </Button>
         <Button type="submit" className="flex-1" loading={submitting}>
-          {initial ? 'Save Student' : 'Add Student'}
+          {initial ? t('students.formSave') : t('students.formAdd')}
         </Button>
       </div>
     </form>

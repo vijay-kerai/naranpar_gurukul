@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleContext'
 import { Modal } from '../../ui/Modal'
 import type { Student, StudentInput } from '../../types'
 import { StudentFormFields } from './StudentFormFields'
@@ -18,10 +19,12 @@ export function StudentFormModal({
     photo?: { file?: File | null; remove?: boolean },
   ) => void
 }) {
+  const { t } = useLocale()
+
   return (
     <Modal
       open={open}
-      title={editing ? 'Edit Student' : 'Add Student'}
+      title={editing ? t('students.formEditTitle') : t('students.formAddTitle')}
       wide
       onClose={() => {
         if (submitting) return

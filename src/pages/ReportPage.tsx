@@ -35,6 +35,8 @@ import {
   formatDateId,
   toDateId,
 } from '../lib/dates'
+import { useLocale } from '../i18n/LocaleContext'
+import type { MessageKey } from '../i18n/locales/en'
 import { friendlyError } from '../lib/errors'
 import { whatsappShareUrl } from '../lib/phone'
 import { filterStudents, uniqueSorted } from '../lib/filters'
@@ -44,22 +46,16 @@ import { Modal } from '../ui/Modal'
 import { SkeletonCards } from '../ui/Skeleton'
 import type { AttendanceDay, AttendanceStatus } from '../types'
 
-const statusLabel: Record<AttendanceStatus, string> = {
-  P: 'Present',
-  A: 'Absent',
-  L: 'Leave',
-}
-
 const statusClass: Record<AttendanceStatus, string> = {
   P: 'text-present',
   A: 'text-absent',
   L: 'text-leave',
 }
 
-const SORTS: { id: ReportSort; label: string }[] = [
-  { id: 'name', label: 'Name' },
-  { id: 'percent', label: '% high' },
-  { id: 'absent', label: 'Most absent' },
+const SORT_KEYS: { id: ReportSort; labelKey: MessageKey }[] = [
+  { id: 'name', labelKey: 'report.sortName' },
+  { id: 'percent', labelKey: 'report.sortPercentHigh' },
+  { id: 'absent', labelKey: 'report.sortMostAbsent' },
 ]
 
 function defaultRange() {
@@ -71,6 +67,16 @@ export function ReportPage() {
     useStudentsContext()
   const { version, getMonth, invalidate } = useAttendanceCache()
   const { toast } = useToast()
+  const { t, dateLocale } = useLocale()
+  const emDash = t('common.emDash')
+  const statusLabel = useMemo(
+    (): Record<AttendanceStatus, string> => ({
+      P: t('status.present'),
+      A: t('status.absent'),
+      L: t('status.leave'),
+    }),
+    [t],
+  )
   const initial = defaultRange()
   const todayId = toDateId()
 
@@ -114,7 +120,7 @@ export function ReportPage() {
       if (!rangeValid) {
         setRangeDays([])
         setLoading(false)
-        setError('From date must be on or before To date')
+        setError(t('report.invalidRange'))
         return
       }
       const changed = loadedRangeRef.current !== rangeKey
@@ -128,7 +134,7 @@ export function ReportPage() {
       } catch (err) {
         if (!cancelled) {
           setRangeDays([])
-          setError(friendlyError(err, 'Could not load report'))
+          setError(friendlyError(err, t, 'report.loadErrorFallback'))
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -138,7 +144,7 @@ export function ReportPage() {
     return () => {
       cancelled = true
     }
-  }, [fromDate, toDate, rangeKey, rangeValid, studentsLoading, getMonth, version])
+  }, [fromDate, toDate, rangeKey, rangeValid, studentsLoading, getMonth, version, t])
 
   const daysTaken = rangeDays.length
   const filteredIds = useMemo(() => filteredStudents.map((s) => s.id), [filteredStudents])
@@ -161,7 +167,7 @@ export function ReportPage() {
     return buildStudentDayReport(rangeDays, selected.id)
   }, [selected, rangeDays])
 
-  const rangeLabel = `${formatDateId(fromDate)} – ${formatDateId(toDate)}`
+  const rangeLabel = `${formatDateId(fromDate, dateLocale)} – ${formatDateId(toDate, dateLocale)}`
   const hasSearch = Boolean(query.trim()) || standard !== 'all' || room !== 'all'
 
   async function handlePullRefresh() {
@@ -177,7 +183,7 @@ export function ReportPage() {
 
   function exportExcel() {
     if (!sortedRows.length) {
-      toast('Nothing to export', 'info')
+      toast(t('report.nothingToExport'), 'info')
       return
     }
     const sheet = XLSX.utils.json_to_sheet(
@@ -195,7 +201,7 @@ export function ReportPage() {
     const book = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(book, sheet, 'Summary')
     XLSX.writeFile(book, `attendance-${fromDate}_to_${toDate}.xlsx`)
-    toast('Excel exported', 'success')
+    toast(t('report.excelExported'), 'success')
   }
 
   function exportStudentExcel() {
@@ -203,38 +209,42 @@ export function ReportPage() {
     const sheet = XLSX.utils.json_to_sheet(
       selectedDetail.dayRows.map((d) => ({
         date: d.date,
-        status: d.status ? statusLabel[d.status] : 'Unmarked',
+        status: d.status ? statusLabel[d.status] : t('status.unmarked'),
       })),
     )
     const book = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(book, sheet, 'Days')
     XLSX.writeFile(book, `${selected.name.replace(/\s+/g, '-')}-${fromDate}_to_${toDate}.xlsx`)
-    toast('Student report exported', 'success')
+    toast(t('report.studentExported'), 'success')
   }
 
   function shareWhatsApp() {
     if (!daysTaken) {
-      toast('No attendance data for this range', 'info')
+      toast(t('report.noDataShare'), 'info')
       return
     }
     if (selected && selectedDetail) {
       const lines = [
-        `SGAN — ${selected.name}`,
+        t('report.shareStudent', { name: selected.name }),
         rangeLabel,
-        `Present: ${selectedDetail.present}`,
-        `Absent: ${selectedDetail.absent}`,
-        `Leave: ${selectedDetail.leave}`,
-        `Attendance: ${selectedDetail.percent}%`,
+        t('report.sharePresent', { count: selectedDetail.present }),
+        t('report.shareAbsent', { count: selectedDetail.absent }),
+        t('report.shareLeave', { count: selectedDetail.leave }),
+        t('report.shareAttendance', { percent: selectedDetail.percent }),
       ]
       window.open(whatsappShareUrl(selected.parentPhone, lines.join('\n')), '_blank')
       return
     }
     const lines = [
-      `SGAN — ${rangeLabel}`,
-      `Days recorded: ${daysTaken}`,
-      `Students: ${filteredStudents.length}`,
-      `Average: ${avg === null ? '—' : `${avg}%`}`,
-      `Present: ${totals.present} · Absent: ${totals.absent} · Leave: ${totals.leave}`,
+      t('report.shareRange', { range: rangeLabel }),
+      t('report.shareDaysRecorded', { count: daysTaken }),
+      t('report.shareStudents', { count: filteredStudents.length }),
+      t('report.shareAverage', { avg: avg === null ? emDash : `${avg}%` }),
+      t('report.shareTotals', {
+        p: totals.present,
+        a: totals.absent,
+        l: totals.leave,
+      }),
     ]
     window.open(whatsappShareUrl(null, lines.join('\n')), '_blank')
   }
@@ -243,7 +253,7 @@ export function ReportPage() {
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <PullToRefresh onRefresh={handlePullRefresh}>
         <div className="page-inner">
-          <PageHeader title="Report" subtitle={rangeLabel} />
+          <PageHeader title={t('report.title')} subtitle={rangeLabel} />
 
           <ReportFiltersBar
             fromDate={fromDate}
@@ -256,8 +266,8 @@ export function ReportPage() {
             rooms={rooms}
             meta={
               daysTaken
-                ? `${daysTaken} day${daysTaken === 1 ? '' : 's'} · ${filteredStudents.length} students${
-                    avg === null ? '' : ` · ${avg}% avg`
+                ? `${t('report.daysRecorded', { count: daysTaken })} · ${t('report.studentCount', { count: filteredStudents.length })}${
+                    avg === null ? '' : ` · ${avg}%`
                   }`
                 : undefined
             }
@@ -275,14 +285,14 @@ export function ReportPage() {
           {loading || studentsLoading ? (
             <SkeletonCards count={4} />
           ) : error ? (
-            <EmptyState title="Could not load report" message={error} />
+            <EmptyState title={t('report.loadErrorTitle')} message={error} />
           ) : !daysTaken ? (
             <EmptyState
-              title="No attendance in this range"
-              message="Save daily attendance or pick another date range."
+              title={t('report.emptyTitle')}
+              message={t('report.emptyMessage')}
               action={
                 <Link to="/attendance" className="btn-primary">
-                  Take Attendance
+                  {t('report.takeAttendance')}
                 </Link>
               }
             />
@@ -290,31 +300,31 @@ export function ReportPage() {
             <>
               <div className="mb-2 grid grid-cols-3 gap-1 sm:mb-3 sm:grid-cols-2 sm:gap-2 lg:grid-cols-5">
                 <StatTile
-                  label="Students"
+                  label={t('report.statStudents')}
                   value={filteredStudents.length}
                   tone="brand"
                   icon={<Users className="h-4 w-4" />}
                 />
                 <StatTile
-                  label="Average %"
-                  value={avg === null ? '—' : `${avg}%`}
+                  label={t('report.statAverage')}
+                  value={avg === null ? emDash : `${avg}%`}
                   tone="pending"
                   icon={<Percent className="h-4 w-4" />}
                 />
                 <StatTile
-                  label="Present"
+                  label={t('status.present')}
                   value={totals.present}
                   tone="present"
                   icon={<CheckCircle2 className="h-4 w-4" />}
                 />
                 <StatTile
-                  label="Absent"
+                  label={t('status.absent')}
                   value={totals.absent}
                   tone="absent"
                   icon={<UserRoundX className="h-4 w-4" />}
                 />
                 <StatTile
-                  label="Leave"
+                  label={t('status.leave')}
                   value={totals.leave}
                   tone="leave"
                   icon={<Clock3 className="h-4 w-4" />}
@@ -323,9 +333,9 @@ export function ReportPage() {
 
               <div className="card mb-2 p-2.5 sm:mb-3 sm:p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-ink">Daily trend</h2>
+                  <h2 className="text-sm font-semibold text-ink">{t('report.dailyTrend')}</h2>
                   <span className="text-[0.7rem] text-ink-muted">
-                    {daysTaken} day{daysTaken === 1 ? '' : 's'} recorded
+                    {t('report.daysRecorded', { count: daysTaken })}
                   </span>
                 </div>
                 {dailyTrend.length ? (
@@ -334,26 +344,26 @@ export function ReportPage() {
                     labels={dailyTrend.map((d) => d.label)}
                   />
                 ) : (
-                  <p className="text-sm text-ink-muted">No daily points.</p>
+                  <p className="text-sm text-ink-muted">{t('report.noDailyPoints')}</p>
                 )}
               </div>
 
               <div className="overflow-hidden rounded-xl border border-line bg-white shadow-card sm:rounded-2xl">
                 <div className="flex items-center justify-between gap-2 border-b border-line bg-brand-light/30 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink">Per-student</p>
+                    <p className="text-sm font-semibold text-ink">{t('report.perStudent')}</p>
                     <p className="text-[0.7rem] text-ink-muted">
                       {hasSearch
-                        ? `Showing ${sortedRows.length} of ${activeStudents.length}`
-                        : `${sortedRows.length} student${sortedRows.length === 1 ? '' : 's'}`}
-                      {' · '}tap for details
+                        ? t('report.showingOf', { shown: sortedRows.length, total: activeStudents.length })
+                        : t('report.studentCount', { count: sortedRows.length })}
+                      {' · '}{t('report.tapForDetails')}
                     </p>
                     <p className="text-[0.65rem] text-ink-muted/80">
-                      % = present ÷ marked days (leave counts as marked, not present)
+                      {t('report.percentHint')}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1 rounded-lg bg-white/80 p-0.5 ring-1 ring-line">
-                    {SORTS.map((s) => (
+                    {SORT_KEYS.map((s) => (
                       <button
                         key={s.id}
                         type="button"
@@ -364,7 +374,7 @@ export function ReportPage() {
                             : 'text-ink-muted hover:text-ink'
                         }`}
                       >
-                        {s.label}
+                        {t(s.labelKey)}
                       </button>
                     ))}
                   </div>
@@ -382,7 +392,7 @@ export function ReportPage() {
 
       <Modal
         open={Boolean(selected)}
-        title={selected ? selected.name : 'Student report'}
+        title={selected ? selected.name : t('report.studentReportTitle')}
         wide
         onClose={() => setSelected(null)}
       >
@@ -398,19 +408,28 @@ export function ReportPage() {
               <div className="min-w-0">
                 <p className="truncate text-base font-bold text-ink">{selected.name}</p>
                 <p className="text-xs text-ink-muted">
-                  {[
-                    selected.standard ? `Std ${selected.standard}` : null,
-                    selected.roomNo ? `Room ${selected.roomNo}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || '—'}
+                  {selected.standard && selected.roomNo
+                    ? t('report.stdRoom', {
+                        standard: selected.standard,
+                        room: selected.roomNo,
+                      })
+                    : [
+                        selected.standard
+                          ? t('students.cardStd', { standard: selected.standard })
+                          : null,
+                        selected.roomNo
+                          ? t('students.cardRm', { room: selected.roomNo })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || emDash}
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted">{rangeLabel}</p>
                 <p className="mt-1 text-sm font-semibold text-ink">
-                  {selectedDetail.percent}% attendance
+                  {t('report.attendancePercent', { percent: selectedDetail.percent })}
                 </p>
                 <p className="text-[0.65rem] text-ink-muted">
-                  Present ÷ marked days · leave is marked but not present
+                  {t('report.detailPercentHint')}
                 </p>
               </div>
             </div>
@@ -418,28 +437,28 @@ export function ReportPage() {
             <div className="grid grid-cols-4 gap-1.5 text-center text-xs">
               <div className="rounded-lg bg-present/10 px-1 py-2 font-bold text-present">
                 {selectedDetail.present}
-                <div className="font-medium opacity-80">P</div>
+                <div className="font-medium opacity-80">{t('status.presentShort')}</div>
               </div>
               <div className="rounded-lg bg-absent/10 px-1 py-2 font-bold text-absent">
                 {selectedDetail.absent}
-                <div className="font-medium opacity-80">A</div>
+                <div className="font-medium opacity-80">{t('status.absentShort')}</div>
               </div>
               <div className="rounded-lg bg-leave/10 px-1 py-2 font-bold text-leave">
                 {selectedDetail.leave}
-                <div className="font-medium opacity-80">L</div>
+                <div className="font-medium opacity-80">{t('status.leaveShort')}</div>
               </div>
               <div className="rounded-lg bg-unmarked/15 px-1 py-2 font-bold text-ink-muted">
                 {selectedDetail.unmarked}
-                <div className="font-medium opacity-80">U</div>
+                <div className="font-medium opacity-80">{t('status.unmarkedShort')}</div>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={exportStudentExcel}>
-                <FileSpreadsheet className="h-4 w-4" /> Excel
+                <FileSpreadsheet className="h-4 w-4" /> {t('report.excel')}
               </Button>
               <Button variant="secondary" size="sm" onClick={shareWhatsApp}>
-                WhatsApp
+                {t('report.whatsapp')}
               </Button>
             </div>
 
@@ -447,20 +466,20 @@ export function ReportPage() {
               <table className="w-full text-left text-sm">
                 <thead className="sticky top-0 bg-brand-light/60 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
                   <tr>
-                    <th className="px-3 py-2">Date</th>
-                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">{t('report.colDate')}</th>
+                    <th className="px-3 py-2">{t('report.colStatus')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {selectedDetail.dayRows.map((d) => (
                     <tr key={d.date} className="border-t border-line">
-                      <td className="px-3 py-2 text-ink">{formatDateId(d.date)}</td>
+                      <td className="px-3 py-2 text-ink">{formatDateId(d.date, dateLocale)}</td>
                       <td
                         className={`px-3 py-2 font-semibold ${
                           d.status ? statusClass[d.status] : 'text-ink-muted'
                         }`}
                       >
-                        {d.status ? statusLabel[d.status] : 'Unmarked'}
+                        {d.status ? statusLabel[d.status] : t('status.unmarked')}
                       </td>
                     </tr>
                   ))}
