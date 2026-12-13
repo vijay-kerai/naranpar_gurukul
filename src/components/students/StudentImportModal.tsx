@@ -13,14 +13,24 @@ export function StudentImportModal({
   onClose: () => void
   onConfirm: () => void
 }) {
+  const validCount = rows?.filter((r) => !r.errors.length).length ?? 0
+  const errorCount = rows?.filter((r) => r.errors.length).length ?? 0
+  const dupCount =
+    rows?.filter((r) => r.errors.some((e) => e.toLowerCase().includes('duplicate'))).length ?? 0
+
   return (
     <Modal open={Boolean(rows)} title="Import preview" wide onClose={() => !importing && onClose()}>
       {rows ? (
         <div className="space-y-3">
           <p className="text-sm text-ink-muted">
-            {rows.length} rows · {rows.filter((r) => !r.errors.length).length} valid ·{' '}
-            {rows.filter((r) => r.errors.length).length} with errors
+            {rows.length} rows · {validCount} valid · {errorCount} with errors
+            {dupCount ? ` · ${dupCount} duplicate phone` : ''}
           </p>
+          {dupCount ? (
+            <p className="rounded-lg bg-leave/10 px-3 py-2 text-xs font-medium text-leave">
+              Duplicate phones (roster or this file) are blocked and will not import.
+            </p>
+          ) : null}
           <div className="max-h-72 overflow-auto rounded-xl border border-line">
             {rows.slice(0, 100).map((row) => (
               <div
@@ -54,8 +64,13 @@ export function StudentImportModal({
             >
               Cancel
             </Button>
-            <Button className="flex-1" loading={importing} onClick={onConfirm}>
-              Import valid rows
+            <Button
+              className="flex-1"
+              loading={importing}
+              disabled={!validCount}
+              onClick={onConfirm}
+            >
+              Import {validCount} valid
             </Button>
           </div>
         </div>

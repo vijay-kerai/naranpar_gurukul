@@ -1,6 +1,7 @@
 import { CheckCircle2, Eye, MapPin, Pencil, Phone, UserX } from 'lucide-react'
 import type { Student } from '../../types'
 import { StudentActionIcon } from './StudentActionIcon'
+import { StudentAvatar } from './StudentAvatar'
 import { StudentStatusPill } from './StudentStatusPill'
 
 export function StudentTable({
@@ -42,9 +43,14 @@ export function StudentTable({
                 ].join(' ')}
               >
                 <td className="px-3 py-3 tabular-nums text-ink-muted">{rangeStart + idx}</td>
-                <td className="px-3 py-3 font-semibold text-ink">{student.name}</td>
-                <td className="px-3 py-3 text-ink-muted">{student.standard}</td>
-                <td className="px-3 py-3 text-ink-muted">{student.roomNo}</td>
+                <td className="px-3 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <StudentAvatar name={student.name} photoUrl={student.photoUrl} size="md" preview />
+                    <span className="font-semibold text-ink">{student.name}</span>
+                  </div>
+                </td>
+                <td className="px-3 py-3 text-ink-muted">{student.standard || '—'}</td>
+                <td className="px-3 py-3 text-ink-muted">{student.roomNo || '—'}</td>
                 <td className="px-3 py-3">
                   <span className="inline-flex items-center gap-1.5 text-ink-muted">
                     <Phone className="h-3.5 w-3.5 shrink-0 text-brand" />

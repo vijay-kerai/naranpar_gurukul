@@ -1,6 +1,6 @@
 # SGAN Attendance
 
-Phone-first hostel attendance PWA. Frontend only. Firebase is used **only** for login + database (free). Host the built `dist/` folder anywhere.
+Phone-first hostel attendance PWA. Frontend only. Firebase is used **only** for login + database (free). Host the built `dist/` folder on Vercel (or any static host).
 
 ## What you need from Firebase (only this)
 
@@ -53,20 +53,25 @@ Firebase always shows all 6 — copy all of them. You are not turning on Storage
 ### 4. Create Firestore
 1. Build → **Firestore Database** → Create database
 2. Start in **production mode** → choose a region (e.g. `asia-south1`) → Enable
-3. **Rules** tab → paste this → Publish:
+3. **Rules** tab → paste the contents of `firestore.rules` from this repo → **Publish**
+
+Scoped rules (students + attendance only; any signed-in staff can read/write):
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
+    match /students/{studentId} {
+      allow read, write: if request.auth != null;
+    }
+    match /attendance/{dayId} {
       allow read, write: if request.auth != null;
     }
   }
 }
 ```
 
-(Same text is in `firestore.rules` in this repo.)
+**Important:** Firestore rules are **not** deployed with the Vercel/static frontend. Always publish them in the Firebase Console when they change.
 
 ### 5. Put config in the app
 ```bash
@@ -81,14 +86,36 @@ npm run dev
 
 Sign in with the staff email/password from step 3.
 
-### 6. Build static site (when ready to host)
+### 6. Deploy on Vercel
+1. Push this repo to GitHub
+2. Import the project in [Vercel](https://vercel.com/) (framework: Vite; output: `dist`)
+3. **Project → Settings → Environment Variables** — add all 6 `VITE_FIREBASE_*` keys for Production (and Preview if you want)
+4. Redeploy after saving env vars
+5. Firebase Auth → **Settings → Authorized domains** → add your Vercel hostname (e.g. `your-app.vercel.app`)
+6. Confirm SPA routing: repo includes `vercel.json` rewrite to `index.html`
+
+Local production build check:
 ```bash
 npm run build
+npm run preview
 ```
-Upload the `dist/` folder to any static host (Netlify, Cloudflare Pages, etc.). Not Firebase Hosting.
+
+### 7. Smoke test after deploy
+- Sign in / sign out (mobile bottom **Out** button and desktop sidebar)
+- Take attendance for today, save, reopen day
+- Add/edit student with photo + valid 10-digit phone
+- Excel import: duplicate phone should be blocked in preview
+- Report: date range, search, open student, Excel, WhatsApp (opens parent chat when phone is valid)
+- Install PWA on phone; confirm offline banner when airplane mode is on
 
 ---
 
 ## Excel import columns
 
-Required: `name`, `standard`, `roomNo`, `parentName`, `parentRelation`, `parentPhone`, `village`
+Required: `name`, `parentPhone`, `village`
+
+Also supported: `standard`, `roomNo`, `rollNo`, `parentName`, `parentRelation`, `parentPhoneAlt`, `parentOccupation`, `taluka`, `district`, `state`, `pincode`, `addressNote`
+
+- Phone must be a valid 10-digit Indian mobile (`6–9…`); `+91` / leading `0` accepted and normalized
+- Rows with a phone already on the roster (or duplicated in the file) are **blocked** from import
+- Photos are not imported/exported via Excel

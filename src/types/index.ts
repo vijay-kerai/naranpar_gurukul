@@ -14,6 +14,7 @@ export interface Student {
   parentPhoneAlt?: string
   parentOccupation?: string
   village: string
+  photoUrl?: string
   taluka?: string
   district?: string
   state?: string
@@ -49,10 +50,6 @@ export interface AttendanceDay {
 
 export const REQUIRED_STUDENT_FIELDS = [
   'name',
-  'standard',
-  'roomNo',
-  'parentName',
-  'parentRelation',
   'parentPhone',
   'village',
 ] as const

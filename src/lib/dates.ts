@@ -54,3 +54,16 @@ export function currentYearMonth(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
+
+export function formatDateId(dateId: string): string {
+  return formatDisplayDate(new Date(`${dateId}T00:00:00`))
+}
+
+export function currentMonthRange(today = toDateId()): { from: string; to: string } {
+  const { year, monthIndex } = parseYearMonth(currentYearMonth())
+  const ids = monthDateIds(year, monthIndex)
+  const from = ids[0]!
+  const last = ids[ids.length - 1]!
+  const to = last.localeCompare(today) > 0 ? today : last
+  return { from, to }
+}

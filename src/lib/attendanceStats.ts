@@ -1,5 +1,5 @@
 import { summarizeMarks } from '../services/attendance'
-import type { AttendanceDay, Student } from '../types'
+import type { AttendanceDay, AttendanceStatus, Student } from '../types'
 
 interface TrendPoint {
   label: string
@@ -17,6 +17,8 @@ interface MonthTrendStats {
 export interface StudentReportRow {
   id: string
   name: string
+  photoUrl?: string
+  parentPhone?: string
   standard: string
   roomNo: string
   present: number
@@ -94,6 +96,8 @@ export function buildStudentReports(
     return {
       id: student.id,
       name: student.name,
+      photoUrl: student.photoUrl,
+      parentPhone: student.parentPhone,
       standard: student.standard,
       roomNo: student.roomNo,
       present: p,
@@ -111,4 +115,36 @@ export function averageStudentPercent(rows: StudentReportRow[]): number | null {
   const withData = rows.filter((r) => r.markedDays > 0)
   if (!withData.length) return null
   return Math.round(withData.reduce((sum, r) => sum + r.percent, 0) / withData.length)
+}
+
+
+export interface StudentDayRow {
+  date: string
+  status: AttendanceStatus | null
+}
+
+export function buildStudentDayReport(days: AttendanceDay[], studentId: string) {
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date))
+  let present = 0
+  let absent = 0
+  let leave = 0
+  let unmarked = 0
+  const dayRows: StudentDayRow[] = sorted.map((d) => {
+    const status = d.marks[studentId]?.status ?? null
+    if (status === 'P') present += 1
+    else if (status === 'A') absent += 1
+    else if (status === 'L') leave += 1
+    else unmarked += 1
+    return { date: d.date, status }
+  })
+  const markedDays = present + absent + leave
+  return {
+    dayRows,
+    present,
+    absent,
+    leave,
+    unmarked,
+    markedDays,
+    percent: markedDays ? Math.round((present / markedDays) * 100) : 0,
+  }
 }

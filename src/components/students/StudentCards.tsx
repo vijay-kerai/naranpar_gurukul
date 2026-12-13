@@ -2,6 +2,7 @@ import { MapPin, MoreVertical, Phone } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Student } from '../../types'
+import { StudentAvatar } from './StudentAvatar'
 import { StudentStatusPill } from './StudentStatusPill'
 
 const MENU_WIDTH = 144
@@ -70,15 +71,22 @@ export function StudentCards({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="min-w-0 flex-1 text-left"
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
               onClick={() => onView(student)}
             >
+              <StudentAvatar name={student.name} photoUrl={student.photoUrl} size="md" preview />
+              <span className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">
                 <span className="mr-1 text-ink-muted">{rangeStart + idx}.</span>
                 {student.name}
               </p>
               <p className="truncate text-[0.7rem] text-ink-muted">
-                Std {student.standard} · Rm {student.roomNo}
+                {[
+                  student.standard ? `Std ${student.standard}` : null,
+                  student.roomNo ? `Rm ${student.roomNo}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'No std/room'}
                 <span className="mx-1 text-line">·</span>
                 <Phone className="mr-0.5 inline h-3 w-3" />
                 {student.parentPhone}
@@ -86,6 +94,7 @@ export function StudentCards({
                 <MapPin className="mr-0.5 inline h-3 w-3" />
                 {student.village}
               </p>
+              </span>
             </button>
             <div className="flex shrink-0 items-center gap-1">
               <StudentStatusPill active={student.active} />

@@ -22,7 +22,7 @@ export function AttendanceList({
   onRefresh?: () => Promise<void>
   refreshDisabled?: boolean
 }) {
-  const rowHeight = isDesktop ? 56 : 58
+  const rowHeight = isDesktop ? 68 : 68
   const resetKey = useMemo(() => students.map((s) => s.id).join('|'), [students])
 
   const ptr = usePullToRefresh({
@@ -41,8 +41,9 @@ export function AttendanceList({
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-white shadow-card sm:rounded-2xl">
       {isDesktop ? (
-        <div className="grid shrink-0 grid-cols-[48px_minmax(0,1.5fr)_72px_72px_minmax(0,1fr)_168px] gap-2 border-b border-line bg-brand-light/50 px-4 py-2.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
+        <div className="grid shrink-0 grid-cols-[40px_48px_minmax(0,1.5fr)_72px_72px_minmax(0,1fr)_168px] gap-2 border-b border-line bg-brand-light/50 px-4 py-2.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
           <span>#</span>
+          <span>Photo</span>
           <span>Name</span>
           <span>Std</span>
           <span>Room</span>

@@ -9,9 +9,13 @@ import {
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'demo.firebaseapp.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'demo.appspot.com',
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'demo.firebaseapp.com').trim(),
+  projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project').trim(),
+  // Must match Firebase Console → Storage bucket exactly (no gs://, no trailing slash/space)
+  storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'demo.appspot.com')
+    .trim()
+    .replace(/^gs:\/\//, '')
+    .replace(/\/$/, ''),
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '0',
   appId: import.meta.env.VITE_FIREBASE_APP_ID || 'demo-app-id',
 }
@@ -40,3 +44,4 @@ function createDb() {
 }
 
 export const db = createDb()
+

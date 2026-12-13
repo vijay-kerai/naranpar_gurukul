@@ -15,13 +15,23 @@ export function friendlyError(err: unknown, fallback = 'Something went wrong'): 
       case 'auth/network-request-failed':
         return 'Network error. Check your internet connection.'
       case 'permission-denied':
-        return 'Permission denied. Sign in again.'
+      case 'storage/unauthorized':
+        return 'Permission denied. Sign in again or check Storage rules.'
       case 'unavailable':
         return 'Service temporarily unavailable. Try again.'
+      case 'storage/unknown':
+      case 'storage/object-not-found':
+        return 'Storage is not ready. In Firebase Console open Storage → Get started, then retry.'
       default:
         break
     }
   }
-  if (err instanceof Error && err.message) return err.message
+  if (err instanceof Error && err.message) {
+    const msg = err.message
+    if (/404|ACCESS_BUCKET|could not access bucket|not found/i.test(msg)) {
+      return 'Storage bucket not found. Enable Storage in Firebase Console (Storage → Get started) and confirm VITE_FIREBASE_STORAGE_BUCKET matches the bucket name.'
+    }
+    return msg
+  }
   return fallback
 }

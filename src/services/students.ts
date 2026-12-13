@@ -16,7 +16,11 @@ import type { Student, StudentInput } from '../types'
 const studentsCol = collection(db, 'students')
 
 const OPTIONAL_STRING_KEYS = [
+  'standard',
+  'roomNo',
   'rollNo',
+  'parentName',
+  'parentRelation',
   'parentPhoneAlt',
   'parentOccupation',
   'taluka',
@@ -24,6 +28,7 @@ const OPTIONAL_STRING_KEYS = [
   'state',
   'pincode',
   'addressNote',
+  'photoUrl',
 ] as const
 
 function mapStudent(id: string, data: Record<string, unknown>): Student {
@@ -44,6 +49,7 @@ function mapStudent(id: string, data: Record<string, unknown>): Student {
     state: data.state ? String(data.state) : undefined,
     pincode: data.pincode ? String(data.pincode) : undefined,
     addressNote: data.addressNote ? String(data.addressNote) : undefined,
+    photoUrl: data.photoUrl ? String(data.photoUrl) : undefined,
     active: data.active !== false,
     createdAt: typeof data.createdAtMs === 'number' ? data.createdAtMs : undefined,
     updatedAt: typeof data.updatedAtMs === 'number' ? data.updatedAtMs : undefined,
@@ -68,6 +74,7 @@ function cleanInput(input: Partial<StudentInput>, { clearEmpty = false } = {}) {
     'state',
     'pincode',
     'addressNote',
+    'photoUrl',
     'active',
   ]
 

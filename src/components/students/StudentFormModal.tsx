@@ -13,7 +13,10 @@ export function StudentFormModal({
   editing: Student | null
   submitting: boolean
   onClose: () => void
-  onSubmit: (data: StudentInput) => void
+  onSubmit: (
+    data: StudentInput,
+    photo?: { file?: File | null; remove?: boolean },
+  ) => void
 }) {
   return (
     <Modal

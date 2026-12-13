@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PullToRefresh } from '../components/mobile/PullToRefresh'
+import { StudentAvatar } from '../components/students/StudentAvatar'
 import { StudentCards } from '../components/students/StudentCards'
 import { StudentFiltersBar } from '../components/students/StudentFiltersBar'
 import { StudentFormModal } from '../components/students/StudentFormModal'
@@ -20,6 +21,7 @@ import { StatTile } from '../components/home/StatTile'
 import { useStudentsContext } from '../contexts/StudentsContext'
 import { useToast } from '../contexts/ToastContext'
 import { toDateId } from '../lib/dates'
+import { makeStudentAvatarDataUrl } from '../lib/studentPhoto'
 import { friendlyError } from '../lib/errors'
 import { filterStudents, uniqueSorted } from '../lib/filters'
 import {
@@ -29,11 +31,13 @@ import {
   updateStudent,
 } from '../services/students'
 import {
+  annotateImportDuplicates,
   downloadSampleTemplate,
   exportStudentsToExcel,
   parseStudentsExcel,
   type ImportPreviewRow,
 } from '../services/excel'
+import { whatsappShareUrl } from '../lib/phone'
 import { Button } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
@@ -138,25 +142,36 @@ export function StudentsPage() {
     setRowMenuId(null)
   }
 
-  async function handleSave(data: StudentInput) {
+  async function handleSave(
+    data: StudentInput,
+    photo?: { file?: File | null; remove?: boolean },
+  ) {
     if (submitting) return
     setSubmitting(true)
     try {
+      let photoUrl = photo?.remove ? '' : (data.photoUrl || '')
+      if (photo?.file) {
+        photoUrl = await makeStudentAvatarDataUrl(photo.file)
+      }
+      const next: StudentInput = { ...data, photoUrl }
+
       if (editing) {
-        await updateStudent(editing.id, data)
+        await updateStudent(editing.id, next)
         upsertStudent({
           ...editing,
-          ...data,
+          ...next,
           id: editing.id,
+          photoUrl: photoUrl || undefined,
           updatedAt: Date.now(),
         })
         toast('Student updated', 'success')
       } else {
-        const id = await createStudent(data)
+        const id = await createStudent(next)
         upsertStudent({
-          ...data,
+          ...next,
           id,
-          active: data.active !== false,
+          photoUrl: photoUrl || undefined,
+          active: next.active !== false,
           createdAt: Date.now(),
           updatedAt: Date.now(),
         })
@@ -173,7 +188,7 @@ export function StudentsPage() {
 
   async function handleImportFile(file: File) {
     try {
-      const rows = await parseStudentsExcel(file)
+      const rows = annotateImportDuplicates(await parseStudentsExcel(file), students)
       setImportRows(rows)
     } catch (err) {
       toast(friendlyError(err, 'Could not read Excel'), 'error')
@@ -481,25 +496,52 @@ export function StudentsPage() {
           setFormOpen(false)
           setEditing(null)
         }}
-        onSubmit={(data) => void handleSave(data)}
+        onSubmit={(data, photo) => void handleSave(data, photo)}
       />
 
       <Modal open={Boolean(viewing)} title="Student details" onClose={() => setViewing(null)}>
         {viewing ? (
           <div className="space-y-2 text-sm">
+            <div className="mb-3 flex justify-center">
+              <StudentAvatar name={viewing.name} photoUrl={viewing.photoUrl} size="xl" preview />
+            </div>
             <Detail label="Name" value={viewing.name} />
-            <Detail label="Standard" value={viewing.standard} />
-            <Detail label="Room" value={viewing.roomNo} />
+            <Detail label="Standard" value={viewing.standard || '—'} />
+            <Detail label="Room" value={viewing.roomNo || '—'} />
             <Detail
               label="Parent"
-              value={`${viewing.parentName} (${viewing.parentRelation})`}
+              value={
+                viewing.parentName
+                  ? `${viewing.parentName}${viewing.parentRelation ? ` (${viewing.parentRelation})` : ''}`
+                  : '—'
+              }
             />
             <Detail label="Phone" value={viewing.parentPhone} />
             <Detail label="Village" value={viewing.village} />
             <Detail label="Status" value={viewing.active ? 'Active' : 'Inactive'} />
-            <Button className="mt-3 w-full" onClick={() => openEdit(viewing)}>
-              Edit Student
-            </Button>
+            <div className="mt-3 flex gap-2">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => {
+                  const lines = [
+                    `SGAN — ${viewing.name}`,
+                    viewing.standard ? `Std ${viewing.standard}` : null,
+                    viewing.roomNo ? `Room ${viewing.roomNo}` : null,
+                    viewing.village ? `Village ${viewing.village}` : null,
+                  ].filter(Boolean)
+                  window.open(
+                    whatsappShareUrl(viewing.parentPhone, lines.join('\n')),
+                    '_blank',
+                  )
+                }}
+              >
+                WhatsApp
+              </Button>
+              <Button className="flex-1" onClick={() => openEdit(viewing)}>
+                Edit
+              </Button>
+            </div>
           </div>
         ) : null}
       </Modal>
