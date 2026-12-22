@@ -1,5 +1,5 @@
 import { MapPin, MoreVertical, Phone } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale } from '../../i18n/LocaleContext'
 import type { Student } from '../../types'
@@ -16,6 +16,7 @@ export function StudentCards({
   onView,
   onEdit,
   onToggleActive,
+  footer,
 }: {
   students: Student[]
   rangeStart: number
@@ -24,6 +25,7 @@ export function StudentCards({
   onView: (student: Student) => void
   onEdit: (student: Student) => void
   onToggleActive: (student: Student) => void
+  footer?: ReactNode
 }) {
   const { t } = useLocale()
   const buttonRefs = useRef(new Map<string, HTMLButtonElement | null>())
@@ -127,6 +129,8 @@ export function StudentCards({
           </div>
         </div>
       ))}
+
+      {footer}
 
       {openStudent && menuPos
         ? createPortal(

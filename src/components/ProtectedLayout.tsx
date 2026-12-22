@@ -5,6 +5,7 @@ import { StudentsProvider, useStudentsContext } from '../contexts/StudentsContex
 import { useAuth } from '../contexts/AuthContext'
 import { useLocale } from '../i18n/LocaleContext'
 import { Button } from '../ui/Button'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { Skeleton } from '../ui/Skeleton'
 import { BottomNav } from './layout/BottomNav'
 import { OfflineBanner } from './layout/OfflineBanner'
@@ -37,9 +38,18 @@ function AuthenticatedShell({
   collapsed: boolean
   onToggle: () => void
 }) {
+  const { logout } = useAuth()
+  const { t } = useLocale()
+  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+
   return (
     <div className="app-shell">
-      <Sidebar collapsed={collapsed} onToggle={onToggle} />
+      <Sidebar
+        collapsed={collapsed}
+        onToggle={onToggle}
+        onLogout={() => setLogoutOpen(true)}
+      />
       <div className="app-main">
         <OfflineBanner />
         <StudentsErrorBanner />
@@ -47,7 +57,27 @@ function AuthenticatedShell({
           <Outlet />
         </div>
       </div>
-      <BottomNav />
+      <BottomNav onLogout={() => setLogoutOpen(true)} />
+      <ConfirmDialog
+        open={logoutOpen}
+        title={t('nav.logoutTitle')}
+        confirmLabel={t('nav.logoutConfirm')}
+        danger
+        loading={loggingOut}
+        onClose={() => {
+          if (!loggingOut) setLogoutOpen(false)
+        }}
+        onConfirm={() => {
+          if (loggingOut) return
+          setLoggingOut(true)
+          void logout().finally(() => {
+            setLoggingOut(false)
+            setLogoutOpen(false)
+          })
+        }}
+      >
+        <p>{t('nav.logoutBody')}</p>
+      </ConfirmDialog>
       <InstallPrompt />
       <PwaUpdateToast />
     </div>

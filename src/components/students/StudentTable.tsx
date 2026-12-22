@@ -1,4 +1,5 @@
 import { CheckCircle2, Eye, MapPin, Pencil, Phone, UserX } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useLocale } from '../../i18n/LocaleContext'
 import type { Student } from '../../types'
 import { StudentActionIcon } from './StudentActionIcon'
@@ -11,19 +12,21 @@ export function StudentTable({
   onView,
   onEdit,
   onToggleActive,
+  footer,
 }: {
   students: Student[]
   rangeStart: number
   onView: (student: Student) => void
   onEdit: (student: Student) => void
   onToggleActive: (student: Student) => void
+  footer?: ReactNode
 }) {
   const { t } = useLocale()
   const emDash = t('common.emDash')
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+      <div data-scroll-root="" className="min-h-0 flex-1 overflow-auto overscroll-contain">
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-brand-light/60 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
             <tr>
@@ -103,6 +106,7 @@ export function StudentTable({
             ))}
           </tbody>
         </table>
+        {footer}
       </div>
     </div>
   )

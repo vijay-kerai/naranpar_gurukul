@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useBlocker, useSearchParams } from 'react-router-dom'
 import { AttendanceList } from '../components/attendance/AttendanceList'
 import { AttendanceToolbar } from '../components/attendance/AttendanceToolbar'
+import { RemarkBar } from '../components/attendance/RemarkBar'
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { StatTile } from '../components/home/StatTile'
 import { useAttendanceCache } from '../contexts/AttendanceCacheContext'
@@ -25,7 +26,7 @@ import { Button } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
 import { Skeleton } from '../ui/Skeleton'
-import type { AttendanceMark, AttendanceStatus } from '../types'
+import type { AttendanceMark, AttendanceStatus, Student } from '../types'
 
 export function AttendancePage() {
   const { t, dateLocale } = useLocale()
@@ -52,8 +53,11 @@ export function AttendancePage() {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
   const [pendingDate, setPendingDate] = useState<string | null>(null)
+  const [remarkFor, setRemarkFor] = useState<{
+    student: Student
+    status: 'A' | 'L'
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const dirtyRef = useRef(false)
   const loadedDateRef = useRef<string | null>(null)
@@ -193,11 +197,45 @@ export function AttendancePage() {
 
   function setStatus(studentId: string, status: AttendanceStatus) {
     if (!canEdit) return
-    setMarks((prev) => ({
-      ...prev,
-      [studentId]: { status, updatedAt: Date.now() },
+    const prev = marks[studentId]
+    const keepRemark =
+      (status === 'A' || status === 'L') &&
+      (prev?.status === 'A' || prev?.status === 'L')
+        ? prev.remark
+        : undefined
+    setMarks((cur) => ({
+      ...cur,
+      [studentId]: keepRemark
+        ? { status, updatedAt: Date.now(), remark: keepRemark }
+        : { status, updatedAt: Date.now() },
     }))
     setDirty(true)
+    setRemarkFor((cur) => (cur?.student.id === studentId ? null : cur))
+  }
+
+  function openRemark(studentId: string) {
+    if (!canEdit) return
+    const mark = marks[studentId]
+    if (mark?.status !== 'A' && mark?.status !== 'L') return
+    const student = activeStudents.find((s) => s.id === studentId)
+    if (student) setRemarkFor({ student, status: mark.status })
+  }
+
+  function saveRemark(remark: string) {
+    if (!remarkFor) return
+    const trimmed = remark.trim().slice(0, 200)
+    setMarks((cur) => {
+      const prev = cur[remarkFor.student.id]
+      if (!prev || (prev.status !== 'A' && prev.status !== 'L')) return cur
+      return {
+        ...cur,
+        [remarkFor.student.id]: trimmed
+          ? { status: prev.status, updatedAt: Date.now(), remark: trimmed }
+          : { status: prev.status, updatedAt: Date.now() },
+      }
+    })
+    setDirty(true)
+    setRemarkFor(null)
   }
 
   function requestDateChange(next: string) {
@@ -218,6 +256,7 @@ export function AttendancePage() {
     const now = Date.now()
     const next = { ...marks }
     for (const s of filtered) next[s.id] = { status: 'P', updatedAt: now }
+    setRemarkFor(null)
     setMarks(next)
     setDirty(true)
     toast(t('attendance.markedPresentToast'), 'success')
@@ -250,13 +289,6 @@ export function AttendancePage() {
     } finally {
       setSaving(false)
     }
-  }
-
-  function resetMarks() {
-    setMarks({})
-    setDirty(true)
-    setResetOpen(false)
-    toast(t('attendance.clearedToast'), 'info')
   }
 
   const dateLabel = formatDisplayDate(new Date(`${dateId}T00:00:00`), dateLocale)
@@ -342,7 +374,6 @@ export function AttendancePage() {
           onRoomChange={setRoom}
           onStatusFilterChange={setStatusFilter}
           onMarkAllPresent={markAllPresent}
-          onReset={() => setResetOpen(true)}
         />
       </div>
 
@@ -383,6 +414,8 @@ export function AttendancePage() {
             canEdit={canEdit}
             isDesktop={isDesktop}
             onStatusChange={setStatus}
+            onEditRemark={openRemark}
+            remarkStudentId={remarkFor?.student.id ?? null}
             onRefresh={handlePullRefresh}
             refreshDisabled={dirty || saving}
           />
@@ -391,6 +424,15 @@ export function AttendancePage() {
 
       {activeStudents.length > 0 && canEdit ? (
         <div className="attendance-save-bar">
+          <RemarkBar
+            key={remarkFor?.student.id ?? 'remark'}
+            open={Boolean(remarkFor)}
+            name={remarkFor?.student.name ?? ''}
+            status={remarkFor?.status ?? 'A'}
+            initial={remarkFor ? (marks[remarkFor.student.id]?.remark ?? '') : ''}
+            onClose={() => setRemarkFor(null)}
+            onSave={saveRemark}
+          />
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-muted">
               <strong className="text-ink">
@@ -430,17 +472,6 @@ export function AttendancePage() {
           </li>
           <li>{t('attendance.confirmUnmarked', { count: unmarked })}</li>
         </ul>
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={resetOpen}
-        title={t('attendance.clearMarksTitle')}
-        confirmLabel={t('attendance.reset')}
-        danger
-        onClose={() => setResetOpen(false)}
-        onConfirm={resetMarks}
-      >
-        <p className="text-sm">{t('attendance.clearMarksBody', { date: dateId })}</p>
       </ConfirmDialog>
 
       <ConfirmDialog

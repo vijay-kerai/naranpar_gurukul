@@ -40,6 +40,7 @@ import {
 } from '../services/excel'
 import { whatsappShareUrl } from '../lib/phone'
 import { useLocale } from '../i18n/LocaleContext'
+import { useInfiniteScroll } from '../hooks/useInfiniteScroll'
 import { Button } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
@@ -47,7 +48,7 @@ import { Modal } from '../ui/Modal'
 import { Skeleton } from '../ui/Skeleton'
 import type { Student, StudentInput } from '../types'
 
-const PAGE_SIZES = [10, 25, 50]
+const PAGE_SIZE = 20
 
 export function StudentsPage() {
   const {
@@ -68,8 +69,7 @@ export function StudentsPage() {
   const [room, setRoom] = useState('all')
   const [village, setVillage] = useState('all')
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('active')
-  const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(10)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [menuOpen, setMenuOpen] = useState(false)
   const [rowMenuId, setRowMenuId] = useState<string | null>(null)
 
@@ -109,9 +109,11 @@ export function StudentsPage() {
     [students, query, standard, room, village, activeFilter],
   )
 
+  const filterKey = `${query}|${standard}|${room}|${village}|${activeFilter}|${filtered.length}`
+
   useEffect(() => {
-    setPage(0)
-  }, [query, standard, room, village, activeFilter, pageSize])
+    setVisibleCount(PAGE_SIZE)
+  }, [filterKey])
 
   useEffect(() => {
     if (!menuOpen && !rowMenuId) return
@@ -123,16 +125,16 @@ export function StudentsPage() {
     return () => window.removeEventListener('click', close)
   }, [menuOpen, rowMenuId])
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const safePage = Math.min(page, pageCount - 1)
-
-  useEffect(() => {
-    if (page !== safePage) setPage(safePage)
-  }, [page, safePage])
-
-  const pageRows = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize)
-  const rangeStart = filtered.length === 0 ? 0 : safePage * pageSize + 1
-  const rangeEnd = Math.min(filtered.length, (safePage + 1) * pageSize)
+  const pageRows = filtered.slice(0, visibleCount)
+  const rangeStart = filtered.length === 0 ? 0 : 1
+  const hasMore = visibleCount < filtered.length
+  useInfiniteScroll({
+    enabled: !loading && filtered.length > 0,
+    hasMore,
+    resetKey: filterKey,
+    watchKey: `${filterKey}|${visibleCount}`,
+    onLoadMore: () => setVisibleCount((n) => Math.min(filtered.length, n + PAGE_SIZE)),
+  })
 
   function openAdd() {
     setEditing(null)
@@ -411,7 +413,7 @@ export function StudentsPage() {
           ) : (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {/* Mobile: one scroll on cards */}
-              <div className="min-h-0 flex-1 overflow-hidden lg:hidden">
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
                 <PullToRefresh onRefresh={handlePullRefresh}>
                   <StudentCards
                     students={pageRows}
@@ -427,6 +429,7 @@ export function StudentsPage() {
                       setDeactivateTarget(s)
                       setRowMenuId(null)
                     }}
+                    footer={<div data-load-more="" className="h-8" aria-hidden />}
                   />
                 </PullToRefresh>
               </div>
@@ -438,54 +441,22 @@ export function StudentsPage() {
                   onView={setViewing}
                   onEdit={openEdit}
                   onToggleActive={setDeactivateTarget}
+                  footer={<div data-load-more="" className="h-8" aria-hidden />}
                 />
               </div>
 
               <div className="mt-1.5 flex shrink-0 items-center justify-between gap-2 border-t border-line bg-page py-1.5 sm:mt-3 sm:py-2">
                 <p className="truncate text-[0.7rem] text-ink-muted sm:text-sm">
                   <strong className="text-ink">
-                    {t('students.rangeOf', {
-                      from: rangeStart,
-                      to: rangeEnd,
+                    {t('students.showingCount', {
+                      shown: pageRows.length,
                       count: filtered.length,
                     })}
                   </strong>
                 </p>
-                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                  <select
-                    aria-label={t('students.rowsPerPageAria')}
-                    className="input !w-auto !min-w-0 !rounded-lg !px-1.5 !py-1 !text-[0.7rem] sm:!px-2 sm:!py-1.5 sm:!text-sm"
-                    value={String(pageSize)}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                  >
-                    {PAGE_SIZES.map((n) => (
-                      <option key={n} value={n}>
-                        {t('students.perPage', { n })}
-                      </option>
-                    ))}
-                  </select>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="!px-2"
-                    disabled={safePage === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    {t('students.prev')}
-                  </Button>
-                  <span className="min-w-[3rem] text-center text-[0.7rem] font-semibold text-ink-muted sm:min-w-[4.5rem] sm:text-xs">
-                    {safePage + 1}/{pageCount}
-                  </span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="!px-2"
-                    disabled={safePage >= pageCount - 1}
-                    onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                  >
-                    {t('students.next')}
-                  </Button>
-                </div>
+                {hasMore ? (
+                  <span className="text-[0.7rem] text-ink-muted sm:text-xs">{t('students.scrollForMore')}</span>
+                ) : null}
               </div>
             </div>
           )}

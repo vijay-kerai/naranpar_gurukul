@@ -8,11 +8,13 @@ import { BrandLogo } from '../BrandLogo'
 export function Sidebar({
   collapsed,
   onToggle,
+  onLogout,
 }: {
   collapsed: boolean
   onToggle: () => void
+  onLogout: () => void
 }) {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const { t } = useLocale()
   const initial = (user?.email?.[0] ?? 'G').toUpperCase()
   const email = user?.email ?? t('nav.staffFallback')
@@ -78,7 +80,7 @@ export function Sidebar({
           <button
             type="button"
             className="btn-ghost btn-sm flex-1"
-            onClick={() => void logout()}
+            onClick={onLogout}
             title={email}
           >
             <LogOut className="h-4 w-4" />

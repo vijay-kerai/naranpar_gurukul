@@ -210,6 +210,7 @@ export function ReportPage() {
       selectedDetail.dayRows.map((d) => ({
         date: d.date,
         status: d.status ? statusLabel[d.status] : t('status.unmarked'),
+        remark: d.remark ?? '',
       })),
     )
     const book = XLSX.utils.book_new()
@@ -468,6 +469,7 @@ export function ReportPage() {
                   <tr>
                     <th className="px-3 py-2">{t('report.colDate')}</th>
                     <th className="px-3 py-2">{t('report.colStatus')}</th>
+                    <th className="px-3 py-2">{t('report.colRemark')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -481,6 +483,7 @@ export function ReportPage() {
                       >
                         {d.status ? statusLabel[d.status] : t('status.unmarked')}
                       </td>
+                      <td className="px-3 py-2 text-ink-muted">{d.remark || emDash}</td>
                     </tr>
                   ))}
                 </tbody>

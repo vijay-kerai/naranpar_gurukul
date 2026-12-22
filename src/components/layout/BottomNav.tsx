@@ -4,8 +4,8 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useLocale } from '../../i18n/LocaleContext'
 import { NAV_ITEMS } from '../../lib/nav'
 
-export function BottomNav() {
-  const { logout, user } = useAuth()
+export function BottomNav({ onLogout }: { onLogout: () => void }) {
+  const { user } = useAuth()
   const { t } = useLocale()
   const email = user?.email ?? t('nav.staffFallback')
 
@@ -35,7 +35,7 @@ export function BottomNav() {
           className="flex w-11 shrink-0 flex-col items-center justify-center gap-0 rounded-lg text-[0.62rem] font-semibold text-ink-muted hover:bg-page hover:text-ink"
           title={t('nav.signOutTitle', { email })}
           aria-label={t('nav.signOut')}
-          onClick={() => void logout()}
+          onClick={onLogout}
         >
           <LogOut className="h-4 w-4" />
           <span>{t('nav.signOutShort')}</span>

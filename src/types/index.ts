@@ -30,6 +30,8 @@ export type StudentInput = Omit<Student, 'id' | 'createdAt' | 'updatedAt'>
 export interface AttendanceMark {
   status: AttendanceStatus
   updatedAt: number
+  /** Optional note for absent or leave. */
+  remark?: string
 }
 
 export interface AttendanceSummary {

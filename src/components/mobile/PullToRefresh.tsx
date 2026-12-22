@@ -65,6 +65,7 @@ export function PullToRefresh({
       <PullToRefreshIndicator pull={pull} refreshing={refreshing} progress={progress} />
       <div
         ref={scrollerRef}
+        data-scroll-root=""
         className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
         style={{
           transform: pull || refreshing ? `translateY(${refreshing ? 44 : pull * 0.35}px)` : undefined,

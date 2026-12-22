@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Search } from 'lucide-react'
+import { Check, Search } from 'lucide-react'
 import { useLocale } from '../../i18n/LocaleContext'
 import type { AttendanceStatus } from '../../types'
 import { StatusBadge } from '../../ui/Badge'
@@ -26,7 +26,6 @@ export function AttendanceToolbar({
   onRoomChange,
   onStatusFilterChange,
   onMarkAllPresent,
-  onReset,
 }: {
   dateId: string
   todayId: string
@@ -47,7 +46,6 @@ export function AttendanceToolbar({
   onRoomChange: (next: string) => void
   onStatusFilterChange: (next: 'all' | AttendanceStatus | 'U') => void
   onMarkAllPresent: () => void
-  onReset: () => void
 }) {
   const { t } = useLocale()
 
@@ -117,15 +115,6 @@ export function AttendanceToolbar({
           >
             <Check className="h-3.5 w-3.5" />
             {t('attendance.markAllPresentShort')}
-          </button>
-          <button
-            type="button"
-            aria-label={t('attendance.resetMarksAria')}
-            disabled={!canEdit}
-            onClick={onReset}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-line px-2.5 text-[0.7rem] font-semibold text-ink-muted disabled:opacity-40"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
           </button>
           <div className="ml-auto flex items-center gap-0.5">
             <StatusBadge status="P" label={`${live.present}`} />
@@ -204,10 +193,6 @@ export function AttendanceToolbar({
           >
             <Check className="h-4 w-4" />
             {t('attendance.markAllPresent')}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={onReset} disabled={!canEdit}>
-            <RotateCcw className="h-4 w-4" />
-            {t('attendance.reset')}
           </Button>
         </div>
       </div>

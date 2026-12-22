@@ -121,6 +121,7 @@ export function averageStudentPercent(rows: StudentReportRow[]): number | null {
 export interface StudentDayRow {
   date: string
   status: AttendanceStatus | null
+  remark?: string
 }
 
 export function buildStudentDayReport(days: AttendanceDay[], studentId: string) {
@@ -130,12 +131,17 @@ export function buildStudentDayReport(days: AttendanceDay[], studentId: string) 
   let leave = 0
   let unmarked = 0
   const dayRows: StudentDayRow[] = sorted.map((d) => {
-    const status = d.marks[studentId]?.status ?? null
+    const mark = d.marks[studentId]
+    const status = mark?.status ?? null
     if (status === 'P') present += 1
     else if (status === 'A') absent += 1
     else if (status === 'L') leave += 1
     else unmarked += 1
-    return { date: d.date, status }
+    const remark =
+      (status === 'A' || status === 'L') && mark?.remark?.trim()
+        ? mark.remark.trim()
+        : undefined
+    return remark ? { date: d.date, status, remark } : { date: d.date, status }
   })
   const markedDays = present + absent + leave
   return {

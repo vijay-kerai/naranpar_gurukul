@@ -19,6 +19,25 @@ function emptySummary(total = 0): AttendanceSummary {
   return { present: 0, absent: 0, leave: 0, total }
 }
 
+const REMARK_MAX = 200
+
+export function sanitizeMarks(
+  marks: Record<string, AttendanceMark>,
+): Record<string, AttendanceMark> {
+  const out: Record<string, AttendanceMark> = {}
+  for (const [id, mark] of Object.entries(marks)) {
+    if (!mark?.status) continue
+    const remark =
+      mark.status === 'A' || mark.status === 'L'
+        ? mark.remark?.trim().slice(0, REMARK_MAX)
+        : undefined
+    out[id] = remark
+      ? { status: mark.status, updatedAt: mark.updatedAt, remark }
+      : { status: mark.status, updatedAt: mark.updatedAt }
+  }
+  return out
+}
+
 export function summarizeMarks(
   marks: Record<string, AttendanceMark>,
   studentIds: string[],
@@ -59,13 +78,14 @@ export async function saveAttendanceDay(
   if (!uid) throw new Error('Not signed in')
   const summary = summarizeMarks(marks, studentIds)
   const takenAt = Date.now()
+  const cleanMarks = sanitizeMarks(marks)
   // Full write so removed student mark keys are not left behind (merge merges map keys).
   await setDoc(doc(db, 'attendance', dateId), {
     date: dateId,
     takenBy: uid,
     takenAt,
     summary,
-    marks,
+    marks: cleanMarks,
   })
   return summary
 }

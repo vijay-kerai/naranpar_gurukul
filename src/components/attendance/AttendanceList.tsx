@@ -3,7 +3,7 @@ import { PullToRefreshIndicator } from '../mobile/PullToRefresh'
 import { usePullToRefresh } from '../../hooks/usePullToRefresh'
 import { useVirtualList } from '../../hooks/useVirtualList'
 import { useLocale } from '../../i18n/LocaleContext'
-import type { AttendanceStatus, Student } from '../../types'
+import type { AttendanceMark, AttendanceStatus, Student } from '../../types'
 import { AttendanceRow } from './AttendanceRow'
 
 export function AttendanceList({
@@ -12,19 +12,23 @@ export function AttendanceList({
   canEdit,
   isDesktop,
   onStatusChange,
+  onEditRemark,
+  remarkStudentId,
   onRefresh,
   refreshDisabled = false,
 }: {
   students: Student[]
-  marks: Record<string, { status: AttendanceStatus }>
+  marks: Record<string, AttendanceMark>
   canEdit: boolean
   isDesktop: boolean
   onStatusChange: (studentId: string, status: AttendanceStatus) => void
+  onEditRemark?: (studentId: string) => void
+  remarkStudentId?: string | null
   onRefresh?: () => Promise<void>
   refreshDisabled?: boolean
 }) {
   const { t } = useLocale()
-  const rowHeight = isDesktop ? 68 : 68
+  const rowHeight = isDesktop ? 76 : 84
   const resetKey = useMemo(() => students.map((s) => s.id).join('|'), [students])
 
   const ptr = usePullToRefresh({
@@ -91,9 +95,12 @@ export function AttendanceList({
                 student={item}
                 index={index}
                 status={marks[item.id]?.status}
+                remark={marks[item.id]?.remark}
                 canEdit={canEdit}
                 isDesktop={isDesktop}
+                remarkActive={remarkStudentId === item.id}
                 onChange={(s) => onStatusChange(item.id, s)}
+                onEditRemark={onEditRemark ? () => onEditRemark(item.id) : undefined}
               />
             </div>
           ))}
